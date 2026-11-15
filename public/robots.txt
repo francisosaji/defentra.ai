@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /admin
+Disallow: /api
+Disallow: /checkout
+Disallow: /reset-password
+Disallow: /~oauth
+
+Sitemap: https://defentra.ai/sitemap.xml

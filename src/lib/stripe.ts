@@ -1,0 +1,33 @@
+import { loadStripe, Stripe } from "@stripe/stripe-js";
+
+type StripeEnv = 'sandbox' | 'live';
+
+const clientToken = import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN as string | undefined;
+
+export function isStripeConfigured(): boolean {
+  return typeof clientToken === "string" && (clientToken.startsWith("pk_test_") || clientToken.startsWith("pk_live_"));
+}
+
+function paymentsEnvironment(): StripeEnv {
+  if (clientToken?.startsWith("pk_test_")) return "sandbox";
+  if (clientToken?.startsWith("pk_live_")) return "live";
+  if (!clientToken) return "sandbox";
+  throw new Error(
+    "Stripe payments are not configured for this build. " +
+    "Add VITE_PAYMENTS_CLIENT_TOKEN (pk_test_ or pk_live_) to enable card checkout."
+  );
+}
+
+let stripePromise: Promise<Stripe | null> | null = null;
+
+export function getStripe(): Promise<Stripe | null> {
+  if (!isStripeConfigured()) return Promise.resolve(null);
+  if (!stripePromise) {
+    stripePromise = loadStripe(clientToken as string);
+  }
+  return stripePromise;
+}
+
+export function getStripeEnvironment(): StripeEnv {
+  return paymentsEnvironment();
+}

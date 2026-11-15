@@ -1,0 +1,2 @@
+# Intentionally outdated for Trivy/OSV (CVE-covered Django 2.2.0)
+Django==2.2.0
