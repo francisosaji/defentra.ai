@@ -13,6 +13,7 @@ from rich.table import Table
 from defentra import __version__
 from defentra.engine.registry import default_registry
 from defentra.engine.runner import run_scan
+from defentra.profiles import list_profiles, resolve_profile
 from defentra.schema.sarif import findings_to_sarif
 
 app = typer.Typer(
@@ -53,6 +54,23 @@ def engines_cmd(
     console.print(table)
 
 
+@app.command("profiles")
+def profiles_cmd(
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON profile map"),
+) -> None:
+    """List named scan profiles (ai-skills, ai-agent, ai-deep, …)."""
+    profiles = list_profiles()
+    if json_out:
+        console.print_json(data=profiles)
+        return
+    table = Table(title="Scan profiles")
+    table.add_column("Profile")
+    table.add_column("Engines")
+    for name, engines in profiles.items():
+        table.add_row(name, ", ".join(engines))
+    console.print(table)
+
+
 @app.command("scan")
 def scan_cmd(
     path: Optional[Path] = typer.Option(None, "--path", "-p", help="Repo / filesystem path"),
@@ -60,14 +78,19 @@ def scan_cmd(
         None,
         "--url",
         "-u",
-        help="HTTP(S) target (aig-infra / nuclei / zap; aig-mcp dynamic via MCP URL)",
+        help="HTTP(S) target (aig-infra / nuclei / zap / aig-agent; aig-mcp via MCP URL)",
     ),
     image: Optional[str] = typer.Option(None, "--image", help="Container image (trivy)"),
     engine: Optional[list[str]] = typer.Option(
         None,
         "--engine",
         "-e",
-        help="Engine to run (repeatable). Default: all registered.",
+        help="Engine to run (repeatable). Default: all registered (or --profile).",
+    ),
+    profile: Optional[str] = typer.Option(
+        None,
+        "--profile",
+        help="Named scan profile (ai-skills, ai-agent, ai-deep, ai, appsec, web-dast)",
     ),
     output: Optional[Path] = typer.Option(None, "--output", "-o", help="Write JSON ScanResult"),
     sarif: Optional[Path] = typer.Option(None, "--sarif", help="Write SARIF 2.1.0 export"),
@@ -96,6 +119,31 @@ def scan_cmd(
         "--mcp-server-url",
         help="Live MCP server URL for aig-mcp dynamic mode",
     ),
+    agent_provider: Optional[Path] = typer.Option(
+        None,
+        "--agent-provider",
+        help="AIG agent-scan provider YAML (or build from --url + provider params)",
+    ),
+    agent_skills: Optional[str] = typer.Option(
+        None,
+        "--agent-skills",
+        help="Comma-separated aig-agent-scan skill names",
+    ),
+    provider: Optional[str] = typer.Option(
+        None,
+        "--provider",
+        help="aig-agent provider id when synthesizing YAML (http, openai, dify, …)",
+    ),
+    endpoint: Optional[str] = typer.Option(
+        None,
+        "--endpoint",
+        help="aig-agent HTTP endpoint path (default /chat for http)",
+    ),
+    transform_response: Optional[str] = typer.Option(
+        None,
+        "--transform-response",
+        help="aig-agent JSON reply key (default reply for http)",
+    ),
     dry_run: bool = typer.Option(False, "--dry-run", help="Skip execution; report plan only"),
     fail_unavailable: bool = typer.Option(
         False,
@@ -105,8 +153,19 @@ def scan_cmd(
     timeout: int = typer.Option(600, "--timeout", help="Per-engine timeout seconds"),
 ) -> None:
     """Run selected engines and normalize findings."""
-    if not path and not url and not image and not dry_run:
-        raise typer.BadParameter("Provide --path, --url, and/or --image (or --dry-run)")
+    if not path and not url and not image and not agent_provider and not dry_run:
+        raise typer.BadParameter(
+            "Provide --path, --url, --image, and/or --agent-provider (or --dry-run)"
+        )
+
+    selected = list(engine) if engine else None
+    if profile:
+        profile_engines = resolve_profile(profile)
+        if selected:
+            # Explicit engines win; profile is ignored when -e is set.
+            pass
+        else:
+            selected = profile_engines
 
     params: dict = {}
     if fps:
@@ -119,9 +178,19 @@ def scan_cmd(
         params["mode"] = zap_mode
     if mcp_server_url:
         params["server_url"] = mcp_server_url
+    if agent_provider:
+        params["agent_provider"] = str(agent_provider)
+    if agent_skills:
+        params["skills"] = agent_skills
+    if provider:
+        params["provider"] = provider
+    if endpoint:
+        params["endpoint"] = endpoint
+    if transform_response:
+        params["transform_response"] = transform_response
 
     result = run_scan(
-        engines=engine,
+        engines=selected,
         path=path,
         url=url,
         image=image,
