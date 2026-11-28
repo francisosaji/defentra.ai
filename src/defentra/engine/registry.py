@@ -31,8 +31,10 @@ class EngineRegistry:
 
 def _build_default_registry() -> EngineRegistry:
     # Import adapters lazily to keep registry import light for tests that stub engines.
+    from defentra.engines.aig_agent import AigAgentEngine
     from defentra.engines.aig_infra import AigInfraEngine
     from defentra.engines.aig_mcp import AigMcpEngine
+    from defentra.engines.aig_skill import AigSkillEngine
     from defentra.engines.gitleaks import GitleaksEngine
     from defentra.engines.nuclei import NucleiEngine
     from defentra.engines.semgrep import SemgrepEngine
@@ -46,6 +48,8 @@ def _build_default_registry() -> EngineRegistry:
         TrivyEngine(),
         AigInfraEngine(),
         AigMcpEngine(),
+        AigSkillEngine(),
+        AigAgentEngine(),
         NucleiEngine(),
         ZapEngine(),
     ):

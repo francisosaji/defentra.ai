@@ -13,10 +13,28 @@ Defentra does **not** fork ScopeSentry (AGPL) or the AIG web platform. It wraps 
 | `trivy` | FS / image CVE + misconfig | `trivy` |
 | `aig-infra` | AI product fingerprint + advisories | `aig-infra-scan` (official Tencent) |
 | `aig-mcp` | MCP server audit (SARIF) | `aig-mcp-scan` (official Tencent) |
+| `aig-skill` | Agent Skill package audit (SARIF; T01–T09) | `aig-skill-scan` (official Tencent) |
+| `aig-agent` | Dynamic agent tests (JSON → Finding; OWASP ASI) | `aig-agent-scan` (official Tencent) |
 | `nuclei` | Template-based active vulns | `nuclei` (ProjectDiscovery) |
 | `zap` | Classic web DAST (baseline / API) | `zap-baseline.py` / `zap-api-scan.py` |
 
 Missing binaries are skipped by default so the scaffold runs in CI without every tool installed.
+
+## Scan profiles
+
+| Profile | Engines |
+|---------|---------|
+| `appsec` | gitleaks, semgrep, trivy |
+| `ai` | aig-infra, aig-mcp |
+| `ai-skills` | aig-skill |
+| `ai-agent` | aig-agent |
+| `ai-deep` | aig-infra, aig-mcp, aig-skill, aig-agent *(optional deep AI surface)* |
+| `web-dast` | nuclei, zap |
+
+```bash
+defentra profiles
+defentra scan --path ./skill-pkg --profile ai-skills --dry-run
+```
 
 ## Install
 
@@ -34,7 +52,7 @@ Optional scanners (install what you need):
 
 pip install semgrep
 # https://aquasecurity.github.io/trivy/
-pip install aig-infra-scan aig-mcp-scan   # official Tencent AI-Infra-Guard CLIs
+pip install aig-infra-scan aig-mcp-scan aig-skill-scan aig-agent-scan
 # https://github.com/projectdiscovery/nuclei
 # OWASP ZAP baseline scripts (Docker image or local install):
 #   docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -h
@@ -68,6 +86,22 @@ defentra scan --path ./mcp-server -e aig-mcp -o mcp.json
 defentra scan --path ./mcp-server -e aig-mcp \
   --mcp-server-url http://localhost:8000/sse -o mcp-live.json
 
+# Agent Skill package (needs aig-skill-scan + LLM_API_KEY; path = skill dir)
+defentra scan --path ./my-skill --profile ai-skills -o skill.json
+# or:
+defentra scan --path ./my-skill -e aig-skill -o skill.json
+
+# Dynamic agent scan (needs aig-agent-scan + LLM_API_KEY)
+# Option A — existing AIG provider YAML:
+defentra scan --agent-provider ./provider.yaml --profile ai-agent -o agent.json
+# Option B — synthesize provider YAML from Defentra pentest-style flags:
+defentra scan --url http://127.0.0.1:18081 -e aig-agent \
+  --provider http --endpoint /chat --transform-response reply -o agent.json
+
+# Optional deep AI profile (infra + mcp + skill + agent)
+defentra scan --path ./repo --url https://lab.example \
+  --agent-provider ./provider.yaml --profile ai-deep --dry-run
+
 # Nuclei (upstream ProjectDiscovery; not via ScopeSentry)
 defentra scan --url https://lab.example -e nuclei \
   --templates ~/nuclei-templates/http/misconfiguration -o nuclei.json
@@ -82,12 +116,11 @@ Python API:
 
 ```python
 from pathlib import Path
-from defentra import run_scan
+from defentra import run_scan, resolve_profile
 
 result = run_scan(
-    path=Path("."),
-    url="https://lab.example",
-    engines=["gitleaks", "semgrep", "trivy", "aig-mcp", "nuclei", "zap"],
+    path=Path("./my-skill"),
+    engines=resolve_profile("ai-skills"),
 )
 for finding in result.findings:
     print(finding.severity, finding.engine, finding.title)
@@ -106,6 +139,8 @@ EngineRunner  →  Finding[] / SARIF
    ├── trivy
    ├── aig-infra   (Tencent aig-infra-scan + optional data/ overlays)
    ├── aig-mcp     (Tencent aig-mcp-scan → SARIF ingest)
+   ├── aig-skill   (Tencent aig-skill-scan → SARIF ingest)
+   ├── aig-agent   (Tencent aig-agent-scan → JSON/OWASP ASI; secrets redacted)
    ├── nuclei      (ProjectDiscovery upstream)
    └── zap         (OWASP baseline / API subprocess)
 ```
@@ -126,8 +161,8 @@ ScopeSentry is **not** wrapped or redistributed.
 ## Next steps (not in this PR)
 
 - Optional Norma-inspired agent permission sandbox (P2)
-- `aig-agent-scan` / model eval wrappers
-- Scan profiles, job API, webhooks / triage
+- Model jailbreak / `aig-model-scan` wrapper (or thin eval harness)
+- Job API, webhooks / triage
 - Optional ASM profile (subfinder/httpx) only if selling external discovery
 
 ## Development

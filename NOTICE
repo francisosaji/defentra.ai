@@ -11,10 +11,11 @@ Based on Tencent Zhuque Lab AI-Infra-Guard
 https://github.com/Tencent/AI-Infra-Guard
 
 AI-Infra-Guard is licensed under the Apache License, Version 2.0.
-Defentra wraps the published `aig-infra-scan` and `aig-mcp-scan` CLIs and may
-reuse fingerprint, advisory, and MCP prompt YAML under that project's
-Apache-2.0 terms and NOTICE requirements. We do not fork the AIG platform;
-we invoke the standalone scanners as engines.
+Defentra wraps the published `aig-infra-scan`, `aig-mcp-scan`,
+`aig-skill-scan`, and `aig-agent-scan` CLIs and may reuse fingerprint,
+advisory, MCP prompt, and related YAML under that project's Apache-2.0
+terms and NOTICE requirements. We do not fork the AIG platform; we invoke
+the standalone scanners as engines.
 
 When redistributing Defentra with AIG-derived data or binaries, retain
 upstream copyright notices and this attribution.
@@ -29,7 +30,8 @@ Each tool remains under its own license; Defentra does not relicense them.
 - Gitleaks — https://github.com/gitleaks/gitleaks (MIT)
 - Semgrep — https://github.com/semgrep/semgrep (LGPL-2.1)
 - Trivy — https://github.com/aquasecurity/trivy (Apache-2.0)
-- AI-Infra-Guard (aig-infra-scan, aig-mcp-scan) — Apache-2.0 + Zhuque NOTICE (above)
+- AI-Infra-Guard (aig-infra-scan, aig-mcp-scan, aig-skill-scan, aig-agent-scan)
+  — Apache-2.0 + Zhuque NOTICE (above)
 - Nuclei — https://github.com/projectdiscovery/nuclei (MIT)
 - OWASP ZAP — https://www.zaproxy.org/ (Apache-2.0)
 
