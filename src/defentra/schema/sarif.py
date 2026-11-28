@@ -115,7 +115,7 @@ def findings_to_sarif(
 
 
 def sarif_to_findings(document: dict[str, Any], *, default_engine: str = "sarif") -> list[Finding]:
-    """Import SARIF results into Defentra findings (used by Semgrep / future aig-mcp)."""
+    """Import SARIF results into Defentra findings (used by Semgrep / aig-mcp)."""
     findings: list[Finding] = []
     for run in document.get("runs", []) or []:
         driver = (run.get("tool") or {}).get("driver") or {}

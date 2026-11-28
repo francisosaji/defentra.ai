@@ -56,7 +56,12 @@ def engines_cmd(
 @app.command("scan")
 def scan_cmd(
     path: Optional[Path] = typer.Option(None, "--path", "-p", help="Repo / filesystem path"),
-    url: Optional[str] = typer.Option(None, "--url", "-u", help="HTTP(S) target (aig-infra)"),
+    url: Optional[str] = typer.Option(
+        None,
+        "--url",
+        "-u",
+        help="HTTP(S) target (aig-infra / nuclei / zap; aig-mcp dynamic via MCP URL)",
+    ),
     image: Optional[str] = typer.Option(None, "--image", help="Container image (trivy)"),
     engine: Optional[list[str]] = typer.Option(
         None,
@@ -76,6 +81,21 @@ def scan_cmd(
         "--vul",
         help="AIG advisory YAML dir (passed to aig-infra-scan --vul)",
     ),
+    templates: Optional[str] = typer.Option(
+        None,
+        "--templates",
+        help="Nuclei template path(s), comma-separated (passed as -t)",
+    ),
+    zap_mode: Optional[str] = typer.Option(
+        None,
+        "--zap-mode",
+        help="ZAP mode: baseline (default) or api",
+    ),
+    mcp_server_url: Optional[str] = typer.Option(
+        None,
+        "--mcp-server-url",
+        help="Live MCP server URL for aig-mcp dynamic mode",
+    ),
     dry_run: bool = typer.Option(False, "--dry-run", help="Skip execution; report plan only"),
     fail_unavailable: bool = typer.Option(
         False,
@@ -93,6 +113,12 @@ def scan_cmd(
         params["fps"] = str(fps)
     if vul:
         params["vul"] = str(vul)
+    if templates:
+        params["templates"] = templates
+    if zap_mode:
+        params["mode"] = zap_mode
+    if mcp_server_url:
+        params["server_url"] = mcp_server_url
 
     result = run_scan(
         engines=engine,
