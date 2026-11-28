@@ -1,0 +1,35 @@
+Defentra
+Copyright (c) 2026 Defentra
+
+This product includes software and data integrations related to:
+
+---------------------------------------------------------------------------
+Tencent Zhuque Lab AI-Infra-Guard
+---------------------------------------------------------------------------
+
+Based on Tencent Zhuque Lab AI-Infra-Guard
+https://github.com/Tencent/AI-Infra-Guard
+
+AI-Infra-Guard is licensed under the Apache License, Version 2.0.
+Defentra wraps the published `aig-infra-scan` CLI and may reuse fingerprint
+and advisory YAML under that project's Apache-2.0 terms and NOTICE
+requirements. We do not fork the AIG platform; we invoke the standalone
+scanner as an engine.
+
+When redistributing Defentra with AIG-derived data or binaries, retain
+upstream copyright notices and this attribution.
+
+---------------------------------------------------------------------------
+Third-party scanner CLIs (not bundled)
+---------------------------------------------------------------------------
+
+Defentra orchestrates external tools when present on PATH / in containers.
+Each tool remains under its own license; Defentra does not relicense them.
+
+- Gitleaks — https://github.com/gitleaks/gitleaks (MIT)
+- Semgrep — https://github.com/semgrep/semgrep (LGPL-2.1)
+- Trivy — https://github.com/aquasecurity/trivy (Apache-2.0)
+- AI-Infra-Guard (aig-infra-scan) — Apache-2.0 + Zhuque NOTICE (above)
+
+ScopeSentry (AGPL-3.0 + commercial restrictions) is intentionally not
+wrapped or redistributed.

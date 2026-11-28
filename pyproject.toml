@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "defentra"
+version = "0.1.0"
+description = "Defentra multi-engine vulnerability scanner orchestrator"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Defentra" }]
+dependencies = [
+  "pydantic>=2.0",
+  "typer>=0.12",
+  "rich>=13.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+defentra = "defentra.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/defentra"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src/defentra" = "defentra"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src",
+  "/NOTICE",
+  "/README.md",
+  "/LICENSE",
+  "/vendor",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
