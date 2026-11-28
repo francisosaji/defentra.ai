@@ -6,13 +6,17 @@ import { Stats } from "./components/Stats";
 export default function App() {
   return (
     <div className="app-shell">
-      <ScanAtmosphere />
+      <div className="hero-surface">
+        <ScanAtmosphere />
+        <div className="app-content">
+          <Header />
+          <main>
+            <Hero />
+          </main>
+        </div>
+      </div>
       <div className="app-content">
-        <Header />
-        <main>
-          <Hero />
-          <Stats />
-        </main>
+        <Stats />
       </div>
     </div>
   );
