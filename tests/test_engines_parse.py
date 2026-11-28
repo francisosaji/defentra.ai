@@ -1,6 +1,10 @@
 from defentra.engines.aig_infra import _parse_aig_infra
+from defentra.engines.nuclei import _parse_nuclei
 from defentra.engines.trivy import _parse_trivy
+from defentra.engines.zap import _parse_zap
 from defentra.schema.finding import Severity
+from defentra.schema.sarif import sarif_to_findings
+from defentra.engine.registry import default_registry
 
 
 def test_parse_trivy_vulns():
@@ -62,3 +66,138 @@ def test_parse_aig_fingerprint_only():
     assert len(findings) == 1
     assert findings[0].severity is Severity.INFO
     assert findings[0].product == "vLLM"
+
+
+def test_aig_mcp_sarif_normalize():
+    """aig-mcp path: SARIF 2.1.0 → Finding (same ingest as Semgrep)."""
+    document = {
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "aig-mcp-scan",
+                        "rules": [
+                            {
+                                "id": "MCP01",
+                                "name": "Tool Poisoning",
+                                "fullDescription": {"text": "Malicious tool desc"},
+                                "help": {"text": "Sanitize tools"},
+                                "properties": {"tags": ["mcp"]},
+                            }
+                        ],
+                    }
+                },
+                "results": [
+                    {
+                        "ruleId": "MCP01",
+                        "level": "error",
+                        "message": {"text": "Tool poisoning detected\nEvidence line"},
+                        "locations": [
+                            {
+                                "physicalLocation": {
+                                    "artifactLocation": {"uri": "server.py"},
+                                    "region": {"startLine": 42},
+                                }
+                            }
+                        ],
+                        "properties": {"suggestion": "Review tool schemas"},
+                    }
+                ],
+            }
+        ],
+    }
+    findings = sarif_to_findings(document, default_engine="aig-mcp")
+    assert len(findings) == 1
+    f = findings[0]
+    assert f.rule_id == "MCP01"
+    assert f.severity is Severity.HIGH
+    assert f.location is not None
+    assert f.location.path == "server.py"
+    assert f.location.start_line == 42
+    assert (f.raw or {}).get("properties", {}).get("suggestion") == "Review tool schemas"
+
+
+def test_parse_nuclei_jsonl():
+    rows = [
+        {
+            "template-id": "http-missing-security-headers",
+            "info": {
+                "name": "HTTP Missing Security Headers",
+                "severity": "info",
+                "description": "Missing headers",
+                "tags": ["misc", "headers"],
+                "reference": ["https://owasp.org"],
+            },
+            "matched-at": "https://lab.example",
+            "matcher-name": "x-frame-options",
+            "type": "http",
+        }
+    ]
+    findings = _parse_nuclei(rows, engine="nuclei")
+    assert len(findings) == 1
+    f = findings[0]
+    assert f.engine == "nuclei"
+    assert f.rule_id == "http-missing-security-headers"
+    assert f.severity is Severity.INFO
+    assert f.location is not None
+    assert f.location.url == "https://lab.example"
+    assert "nuclei" in f.tags
+
+
+def test_parse_zap_baseline_site_alerts():
+    data = {
+        "site": [
+            {
+                "@name": "https://lab.example",
+                "alerts": [
+                    {
+                        "pluginid": "10021",
+                        "alert": "X-Content-Type-Options Header Missing",
+                        "name": "X-Content-Type-Options Header Missing",
+                        "riskcode": "1",
+                        "riskdesc": "Low (Medium)",
+                        "desc": "<p>The Anti-MIME-Sniffing header is not set.</p>",
+                        "solution": "<p>Ensure that the application sets the header.</p>",
+                        "cweid": "693",
+                        "instances": [
+                            {"uri": "https://lab.example/", "evidence": ""},
+                            {"uri": "https://lab.example/app", "param": "n/a"},
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
+    findings = _parse_zap(data, engine="zap", target_url="https://lab.example")
+    assert len(findings) == 2
+    assert findings[0].rule_id == "10021"
+    assert findings[0].severity is Severity.LOW
+    assert findings[0].location.url == "https://lab.example/"
+    assert "CWE-693" in findings[0].tags
+    assert "MIME" in (findings[0].description or "")
+
+
+def test_parse_zap_alerts_list():
+    data = {
+        "alerts": [
+            {
+                "pluginId": "10038",
+                "name": "Content Security Policy (CSP) Header Not Set",
+                "risk": "Medium",
+                "description": "CSP missing",
+                "url": "https://lab.example/login",
+                "solution": "Configure CSP",
+            }
+        ]
+    }
+    findings = _parse_zap(data, engine="zap", target_url="https://lab.example")
+    assert len(findings) == 1
+    assert findings[0].severity is Severity.MEDIUM
+    assert findings[0].location.url == "https://lab.example/login"
+
+
+def test_registry_includes_new_engines():
+    names = default_registry.names()
+    for expected in ("aig-mcp", "nuclei", "zap", "aig-infra", "gitleaks", "semgrep", "trivy"):
+        assert expected in names
