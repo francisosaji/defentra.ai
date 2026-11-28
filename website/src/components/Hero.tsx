@@ -14,7 +14,7 @@ export function Hero() {
   return (
     <section className="hero">
       <div className="hero__grid">
-        <div>
+        <div className="hero__copy">
           <div className="pill-row">
             <div className="pill pill--secondary">
               <span className="pill__dot" />
