@@ -110,8 +110,7 @@
   --brand-violet: #59459a;
 }
 
-.dark,
-.defentra-home {
+.dark {
   color-scheme: dark;
   --toon-ink: #efe9ff;
   --toon-face: #4fd4f5;
@@ -252,10 +251,6 @@
 }
 @media (max-width: 640px) {
   input, textarea, select { font-size: 16px !important; }
-}
-.defentra-home {
-  background: var(--background);
-  color: var(--foreground);
 }
 .defentra-eyebrow {
   margin-bottom: .65rem;

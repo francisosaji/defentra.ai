@@ -8,7 +8,7 @@ const ThemeCtx = createContext<Ctx | null>(null);
 
 function readStoredTheme(): Theme {
   const stored = localStorage.getItem(STORAGE_KEY);
-  return stored === "light" || stored === "dark" || stored === "auto" ? stored : "auto";
+  return stored === "light" || stored === "dark" || stored === "auto" ? stored : "dark";
 }
 
 function applyTheme(theme: Theme): "light" | "dark" {
@@ -25,8 +25,8 @@ function applyTheme(theme: Theme): "light" | "dark" {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("auto");
-  const [resolved, setResolved] = useState<"light" | "dark">("light");
+  const [theme, setThemeState] = useState<Theme>("dark");
+  const [resolved, setResolved] = useState<"light" | "dark">("dark");
 
   useEffect(() => {
     const stored = readStoredTheme();

@@ -35,7 +35,7 @@ export function useSessionUser() {
   return { user, loading };
 }
 
-export function SiteHeader({ themed = false }: { themed?: boolean }) {
+export function SiteHeader() {
   const { user, loading } = useSessionUser();
   const navigate = useNavigate();
   const isAuthed = !!user && !loading;
@@ -89,7 +89,7 @@ export function SiteHeader({ themed = false }: { themed?: boolean }) {
                 <Menu className="h-5 w-5" />
               </button>
             </SheetTrigger>
-            <SheetContent side="right" className={`${themed ? "defentra-home" : ""} flex h-full flex-col overflow-y-auto p-0`}>
+            <SheetContent side="right" className="flex h-full flex-col overflow-y-auto p-0">
               <SheetHeader className="border-b-2 border-[var(--toon-ink)] px-5 py-4 text-left">
                 <SheetTitle>
                   <BrandMark compact />
