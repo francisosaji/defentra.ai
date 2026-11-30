@@ -137,11 +137,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="defentra-theme min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto border-r border-border bg-card lg:flex">
         <Link to="/app" className="border-b border-border px-4 py-4">
-          <BrandMark compact themed />
+          <BrandMark compact />
         </Link>
         <NavList />
         <Footer />
@@ -160,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Menu className="h-5 w-5" />
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="defentra-theme flex-col bg-surface p-0">
+            <SheetContent side="left" className="flex-col bg-surface p-0">
               <SheetHeader className="border-b border-border px-5 py-4 text-left">
                 <SheetTitle className="flex flex-col leading-none">
                   <span className="font-mono text-sm font-bold tracking-tight">Defentra AI</span>
@@ -175,7 +175,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Sheet>
 
           <Link to="/app">
-            <BrandMark compact themed />
+            <BrandMark compact />
           </Link>
 
           <Link to="/app/billing" className="flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-[var(--toon-ink)] px-3 py-2 text-xs">

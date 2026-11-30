@@ -1,9 +1,8 @@
 import type { CSSProperties } from "react";
 
 export const toonCardStyle: CSSProperties = {
-  border: "3px solid #1e1848",
-  boxShadow: "7px 7px 0 #1e1848",
-  borderRadius: "1.5rem",
+  border: "1px solid var(--border)",
+  borderRadius: ".75rem",
 };
 
 /** Friendly shield buddy used in the header, hero, and empty states. */
@@ -36,29 +35,17 @@ export function ToonMascot({ className = "h-16 w-16", wave = false }: { classNam
   );
 }
 
-export function BrandMark({ compact = false, themed = false }: { compact?: boolean; themed?: boolean }) {
-  if (themed) {
-    return (
-      <span className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap font-semibold tracking-tight">
-        <img src="/defentra-theme-mark.png" alt="" width={24} height={30} className="shrink-0" />
-        <span>Defentra <span className="text-[var(--brand-orange)]">AI</span></span>
-      </span>
-    );
-  }
-
+export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <ToonMascot className={compact ? "h-8 w-8 shrink-0 sm:h-9 sm:w-9" : "h-9 w-9 shrink-0 sm:h-11 sm:w-11"} />
-      <span className="flex min-w-0 flex-col leading-none">
-        <span className="font-display text-base font-bold tracking-tight text-foreground sm:text-lg">Defentra</span>
-        <span
-          className={`text-[10px] font-medium tracking-wide text-muted-foreground ${
-            compact ? "hidden md:block" : "hidden sm:block"
-          }`}
-        >
-          Friendly security, serious checks
-        </span>
-      </span>
+    <span className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap font-semibold tracking-tight">
+      <img
+        src="/defentra-theme-mark.png"
+        alt=""
+        width={compact ? 24 : 32}
+        height={compact ? 30 : 40}
+        className="shrink-0 object-contain"
+      />
+      <span>Defentra <span className="text-[var(--brand-orange)]">AI</span></span>
     </span>
   );
 }
