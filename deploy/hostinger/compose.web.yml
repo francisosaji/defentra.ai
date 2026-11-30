@@ -1,0 +1,24 @@
+services:
+  web:
+    image: ${DEFENTRA_IMAGE:?Set DEFENTRA_IMAGE to the approved image digest}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:${DEFENTRA_WEB_PORT:-3011}:3010"
+    env_file:
+      - path: ${DEFENTRA_RUNTIME_ENV:-/home/defentra/.config/defentra/env}
+        format: raw
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3010"
+      NODE_ENV: production
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3010/').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s

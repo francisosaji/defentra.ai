@@ -1,0 +1,75 @@
+name: Defentra web Docker release
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the built image to the Hostinger VPS
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: defentra-web-release
+  cancel-in-progress: false
+
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: publish
+        name: Build and publish the web image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_PAYMENTS_CLIENT_TOKEN: ${{ vars.VITE_PAYMENTS_CLIENT_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image=ghcr.io/francisosaji/defentra-web
+          tag="$image:$GITHUB_SHA"
+          docker build --build-arg VITE_SUPABASE_URL --build-arg VITE_SUPABASE_PUBLISHABLE_KEY --build-arg VITE_PAYMENTS_CLIENT_TOKEN -t "$tag" .
+          docker push "$tag"
+          digest=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest.Digest}}' | jq -er .)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf 'image=%s@%s\n' "$image" "$digest" >> "$GITHUB_OUTPUT"
+
+  hostinger:
+    if: inputs.deploy
+    needs: image
+    runs-on: ubuntu-latest
+    environment: hostinger-production
+    env:
+      IMAGE: ${{ needs.image.outputs.image }}
+      VPS_HOST: ${{ vars.DEFENTRA_VPS_HOST }}
+      VPS_USER: ${{ vars.DEFENTRA_VPS_USER }}
+      SSH_KEY: ${{ secrets.DEFENTRA_VPS_SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.DEFENTRA_VPS_KNOWN_HOSTS }}
+    steps:
+      - name: Deploy the exact image through SSH
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE" =~ ^ghcr\.io/francisosaji/defentra-web@sha256:[0-9a-f]{64}$ ]]
+          [[ "$VPS_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$VPS_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          test -n "$SSH_KEY" && test -n "$SSH_KNOWN_HOSTS"
+          umask 077
+          key_dir=$(mktemp -d)
+          trap 'rm -rf "$key_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$key_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$key_dir/known_hosts"
+          ssh -i "$key_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$key_dir/known_hosts" \
+            -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" \
+            "bash /opt/defentra-web/deploy-web-image.sh '$IMAGE'"
