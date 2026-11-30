@@ -165,6 +165,16 @@ ScopeSentry is **not** wrapped or redistributed.
 - Job API, webhooks / triage
 - Optional ASM profile (subfinder/httpx) only if selling external discovery
 
+## Marketing hero (`website/`)
+
+Landing/hero UI lives under [`website/`](website/) (Vite + React). The live
+product app at defentra.ai is hosted separately; this folder is the in-repo
+surface for hero/atmosphere iteration.
+
+```bash
+cd website && npm install && npm run dev
+```
+
 ## Development
 
 ```bash
