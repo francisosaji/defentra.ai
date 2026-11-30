@@ -1,4 +1,4 @@
-import { Mascot } from "./Mascot";
+import { LogoMark } from "./LogoMark";
 
 const NAV = [
   { href: "/", label: "Home", current: true },
@@ -15,7 +15,7 @@ export function Header() {
     <header className="site-header">
       <div className="site-header__inner">
         <a className="brand" href="/" aria-current="page">
-          <Mascot className="brand__mark" size={36} />
+          <LogoMark className="brand__mark" height={36} />
           <span className="brand__text">
             <span className="brand__name">Defentra</span>
             <span className="brand__tag">Friendly security, serious checks</span>
