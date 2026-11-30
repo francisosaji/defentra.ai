@@ -54,13 +54,12 @@
   --toon-face: #7ee0ff;
   --toon-shine: #c9f4ff;
 
-  --background: #f7f6fb;
+  --background: #f6f7fa;
   --foreground: #20192f;
   --surface: #fff;
-  --surface-2: #eeeaf6;
+  --surface-2: #f0f1f6;
   --card: #fff;
   --card-foreground: var(--foreground);
-  --card-foreground: oklch(0.3 0.06 280);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
 
@@ -68,15 +67,15 @@
   --primary-foreground: #fff;
   --secondary: #eee9f9;
   --secondary-foreground: #31244e;
-  --muted: #eeebf4;
+  --muted: #eef0f5;
   --muted-foreground: #5c546d;
   --accent: oklch(0.78 0.14 155);
   --accent-foreground: oklch(0.28 0.05 155);
   --destructive: oklch(0.62 0.2 25);
   --destructive-foreground: oklch(0.99 0.01 95);
 
-  --border: #d8d1e6;
-  --input: var(--border);
+  --border: #d9dce6;
+  --input: #858196;
   --ring: var(--brand-violet);
 
   --cyan: oklch(0.62 0.16 230);
