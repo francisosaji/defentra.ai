@@ -43,10 +43,10 @@ export function SiteHeader({ themed = false }: { themed?: boolean }) {
   const signOut = async () => { await supabase.auth.signOut(); };
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-[var(--toon-ink)] bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-[4.25rem] sm:px-4">
         <Link to="/" className="min-w-0 hover:opacity-90">
-          <BrandMark compact themed={themed} />
+          <BrandMark compact />
         </Link>
         <nav className="hidden items-center gap-1 lg:flex">
           {NAV.map((l) => (
@@ -89,10 +89,10 @@ export function SiteHeader({ themed = false }: { themed?: boolean }) {
                 <Menu className="h-5 w-5" />
               </button>
             </SheetTrigger>
-            <SheetContent side="right" className={`${themed ? "defentra-theme defentra-home" : ""} flex h-full flex-col overflow-y-auto p-0`}>
+            <SheetContent side="right" className={`${themed ? "defentra-home" : ""} flex h-full flex-col overflow-y-auto p-0`}>
               <SheetHeader className="border-b-2 border-[var(--toon-ink)] px-5 py-4 text-left">
                 <SheetTitle>
-                  <BrandMark compact themed={themed} />
+                  <BrandMark compact />
                 </SheetTitle>
               </SheetHeader>
               <nav className="flex flex-col gap-1 p-3">
@@ -109,7 +109,7 @@ export function SiteHeader({ themed = false }: { themed?: boolean }) {
                   </Link>
                 ))}
               </nav>
-              <div className="mt-auto flex flex-col gap-2 border-t-2 border-[var(--toon-ink)] p-4">
+              <div className="mt-auto flex flex-col gap-2 border-t border-border p-4">
                 {isAuthed ? (
                   <>
                     <Link to="/app" onClick={() => setOpen(false)} className="toon-btn bg-primary px-4 py-3 text-center text-primary-foreground">
@@ -142,13 +142,13 @@ export function SiteHeader({ themed = false }: { themed?: boolean }) {
   );
 }
 
-export function SiteFooter({ themed = false }: { themed?: boolean }) {
+export function SiteFooter() {
   return (
     <footer className="border-t-2 border-[var(--toon-ink)] bg-secondary/40 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-7xl px-4 py-10 text-sm text-muted-foreground">
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
           <div>
-            <BrandMark compact themed={themed} />
+            <BrandMark compact />
             <span className="mt-2 block text-xs">© {new Date().getFullYear()} Defense Central. All rights reserved.</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">

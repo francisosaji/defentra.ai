@@ -20,7 +20,7 @@ function applyTheme(theme: Theme): "light" | "dark" {
   root.classList.add(resolved);
   root.style.colorScheme = resolved;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", resolved === "dark" ? "#3a3154" : "#fff6d8");
+  if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0a13" : "#f7f6fb");
   return resolved;
 }
 

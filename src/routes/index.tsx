@@ -18,7 +18,7 @@ function HomePage() {
   const isAuthed = !!user && !loading;
   const startScanClass = "toon-btn bg-primary px-6 py-3 text-center text-primary-foreground";
   return (
-    <div className="defentra-theme defentra-home flex min-h-screen flex-col">
+    <div className="defentra-home flex min-h-screen flex-col">
       <SiteHeader themed />
       <main className="flex-1">
         <section className="relative">
@@ -280,7 +280,7 @@ function HomePage() {
           </div>
         </section>
       </main>
-      <SiteFooter themed />
+      <SiteFooter />
     </div>
   );
 }
