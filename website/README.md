@@ -1,36 +1,15 @@
-# Defentra marketing hero
+# Defentra AI marketing website
 
-Landing/hero source for Defentra.ai’s first viewport.
+Responsive React/Vite homepage with the Defentra AI brand, a simulated scan console, and filterable sample findings. The demo uses bundled examples and makes no scan requests.
 
-The production app at [defentra.ai](https://defentra.ai) currently ships from a
-separate Lovable/TanStack host (not this Python scanner package). This folder is
-the in-repo marketing surface so we can iterate on the hero background in git
-and open reviewable PRs.
+The homepage retains the production navigation paths for sign-in, signup, billing, and the other marketing pages. Those routes are provided by the deployed site. The standalone Vite preview serves the homepage.
 
-## What changed
+## Preview and build
 
-Background only: replace the flat cream + dotted field with a **static,
-semi-transparent coding/scan UI backdrop** (faded terminal + SARIF/probe motifs,
-low opacity). No video and no background animation.
-
-Kept:
-
-- Brand voice and mascot
-- Headline / subcopy / CTAs
-- Defentra notebook
-- Scope chips and stat strip
-
-## Develop
-
-```bash
+```sh
 cd website
-npm install
+npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173/
-
-```bash
-npm run build
-npm run preview
-```
+Open the local URL printed by Vite. Run `npm run build` to type-check and create the static site in `dist/`.
