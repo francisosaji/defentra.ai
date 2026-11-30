@@ -4,8 +4,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { supabase } from "@/integrations/supabase/client";
 import type { Scan } from "@/lib/types";
-import { ScanLine, ShieldAlert, Activity, Zap, Radar, Lock, Shield } from "lucide-react";
-import { useIsAdmin } from "@/lib/use-admin";
+import { ScanLine, ShieldAlert, Activity, Zap, Radar } from "lucide-react";
 
 export const Route = createFileRoute("/app/")({
   head: () => ({ meta: [{ title: "Dashboard — Defentra" }] }),
@@ -14,7 +13,6 @@ export const Route = createFileRoute("/app/")({
 
 function DashboardPage() {
   const { user } = useAuth();
-  const { isAdmin } = useIsAdmin(user);
   const [scans, setScans] = useState<Scan[]>([]);
   const [criticalCount, setCriticalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -34,57 +32,21 @@ function DashboardPage() {
   const avgRisk = completed.length ? Math.round(completed.reduce((a, s) => a + (s.risk_score ?? 0), 0) / completed.length) : 0;
 
   return (
-    <div className="relative">
-      {/* Cyber background glow blobs */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          className="absolute -top-32 -left-20 h-80 w-80 rounded-full opacity-30 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--c-cyan) 0%, transparent 70%)" }}
-        />
-        <div
-          className="absolute top-20 right-0 h-96 w-96 rounded-full opacity-25 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--c-purple) 0%, transparent 70%)" }}
-        />
-        <div
-          className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full opacity-20 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--c-green) 0%, transparent 70%)" }}
-        />
-      </div>
-
+    <div className="defentra-dashboard">
       <div className="relative mx-auto max-w-6xl px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-wider"
-              style={{
-                borderColor: "color-mix(in oklab, var(--c-cyan) 40%, transparent)",
-                backgroundColor: "color-mix(in oklab, var(--c-cyan) 12%, transparent)",
-                color: "var(--c-cyan)",
-              }}
-            >
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: "var(--c-green)" }} />
-              Ready when you are
-            </div>
-            <h1 className="font-mono text-3xl font-bold">
-              <span
-                className="bg-clip-text text-transparent"
-                style={{ backgroundImage: "linear-gradient(90deg, var(--c-cyan), var(--c-purple), var(--c-green))" }}
-              >
-                Dashboard
-              </span>
-            </h1>
-            <p className="text-sm text-muted-foreground">// operations overview</p>
+            <p className="defentra-eyebrow">Security workspace</p>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Dashboard</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Scan activity and risk at a glance.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/app/scan/new"
-              className="group relative overflow-hidden rounded-md px-5 py-2.5 font-mono text-sm font-semibold text-background shadow-lg transition hover:scale-[1.02]"
-              style={{
-                backgroundImage: "linear-gradient(90deg, var(--c-cyan), var(--c-purple))",
-                boxShadow: "0 0 30px color-mix(in oklab, var(--c-purple) 40%, transparent)",
-              }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:opacity-90"
             >
               <Zap className="mr-1 inline h-4 w-4" />
-              + New scan
+              New scan
             </Link>
           </div>
         </div>
@@ -92,7 +54,7 @@ function DashboardPage() {
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           <Stat
             icon={<Activity className="h-5 w-5" style={{ color: "var(--c-cyan)" }} />}
-            label="Total scans"
+            label="Recent scans"
             value={scans.length}
             accent="var(--c-cyan)"
           />
@@ -105,7 +67,7 @@ function DashboardPage() {
           <Stat
             icon={<Radar className="h-5 w-5" style={{ color: "var(--c-purple)" }} />}
             label="Avg. risk score"
-            value={avgRisk || "—"}
+            value={completed.length ? avgRisk : "—"}
             accent="var(--c-purple)"
           />
         </div>
@@ -121,18 +83,15 @@ function DashboardPage() {
             className="flex items-center justify-between border-b px-5 py-3 font-mono text-sm"
             style={{ borderColor: "color-mix(in oklab, var(--c-cyan) 20%, var(--border))" }}
           >
-            <span style={{ color: "var(--c-cyan)" }}>// recent_scans.log</span>
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Lock className="h-3 w-3" /> encrypted stream
-            </span>
+            <h2 className="font-sans text-base font-semibold">Recent scans</h2>
           </div>
           {loading ? (
-            <div className="p-8 text-center font-mono text-sm text-muted-foreground">decrypting telemetry…</div>
+            <div className="p-8 text-center font-mono text-sm text-muted-foreground">Loading scans…</div>
           ) : scans.length === 0 ? (
             <div className="p-10 text-center">
               <p className="text-muted-foreground">No scans yet.</p>
               <Link to="/app/scan/new" className="mt-3 inline-block font-mono text-sm hover:underline" style={{ color: "var(--c-cyan)" }}>
-                Run your first scan →
+                Run your first scan
               </Link>
             </div>
           ) : (
@@ -142,9 +101,9 @@ function DashboardPage() {
                   <Link
                     to="/app/scans/$scanId"
                     params={{ scanId: s.id }}
-                    className="group flex items-center justify-between gap-3 px-5 py-3 transition hover:bg-muted/30"
+                    className="group flex flex-col items-start justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-5 transition hover:bg-muted/30"
                   >
-                    <div className="min-w-0 flex items-center gap-3">
+                    <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto">
                       <span
                         className="h-2 w-2 rounded-full"
                         style={{

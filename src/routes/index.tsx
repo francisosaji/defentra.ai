@@ -13,38 +13,21 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-const TERMINAL_LINES = [
-  { t: "Hey! Checking an example website…", c: "text-foreground" },
-  { t: "Ownership sticker: verified ✓", c: "text-[var(--c-green)]" },
-  { t: "DNS + TLS + headers collected", c: "text-muted-foreground" },
-  { t: "Oops — missing HSTS header", c: "text-[var(--c-orange)]" },
-  { t: "Mapped to OWASP A05. Easy fix!", c: "text-[var(--c-violet)]" },
-  { t: "Report ready. Risk 34 / 100", c: "text-[var(--c-mint)]" },
-];
-
 function HomePage() {
   const { user, loading } = useSessionUser();
   const isAuthed = !!user && !loading;
   const startScanClass = "toon-btn bg-primary px-6 py-3 text-center text-primary-foreground";
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader />
+    <div className="defentra-theme defentra-home flex min-h-screen flex-col">
+      <SiteHeader themed />
       <main className="flex-1">
         <section className="relative">
           <div className="relative mx-auto grid max-w-7xl items-center gap-8 overflow-x-clip px-4 py-10 sm:gap-12 sm:py-16 lg:grid-cols-2 lg:py-24">
             <div>
-              <div className="flex flex-wrap gap-2">
-                <div className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--toon-ink)] bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-                  <span className="h-2 w-2 rounded-full bg-[var(--c-green)]" />
-                  AI-enabled scanning
-                </div>
-                <div className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--toon-ink)] px-3 py-1 text-xs font-bold" style={{ background: "color-mix(in oklab, var(--c-orange) 22%, white)", color: "var(--c-orange)" }}>
-                  New · Automated pentest
-                </div>
-              </div>
+              <p className="defentra-eyebrow">Security assessment</p>
               <h1 className="mt-5 font-display text-[2rem] font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                Find the wobbly bits.
-                <span className="mt-1 block text-[var(--c-violet)]">Fix them with a smile.</span>
+                Find weaknesses.
+                <span className="mt-1 block text-[var(--c-violet)]">Fix what matters.</span>
               </h1>
               <p className="mt-5 max-w-xl text-lg font-medium text-muted-foreground">
                 Vulnerability scanning for websites, IPs, and emails you own — plus automated penetration testing (SAST & DAST) for your own code and verified web apps. Plain language, with steps you can actually follow.
@@ -79,7 +62,7 @@ function HomePage() {
                   <span
                     key={label}
                     className="rounded-full border-2 border-[var(--toon-ink)] px-2.5 py-1"
-                    style={{ background: `color-mix(in oklab, ${color} 22%, white)`, color }}
+                    style={{ background: `color-mix(in oklab, ${color} 18%, var(--card))`, color }}
                   >
                     {label}
                   </span>
@@ -87,27 +70,16 @@ function HomePage() {
               </div>
             </div>
 
-            <div className="relative">
-              <div
-                className="toon-card relative rotate-1 bg-[var(--secondary)] p-0"
-                style={{ border: "3px solid #1e1848", boxShadow: "8px 8px 0 #1e1848", borderRadius: "1.5rem", maxWidth: "100%" }}
-              >
-                <div className="flex items-center gap-2 border-b-[3px] border-[var(--toon-ink)] bg-card px-4 py-3">
-                  <ToonMascot className="h-12 w-12" wave />
-                  <span className="h-3.5 w-3.5 rounded-full border-2 border-[var(--toon-ink)] bg-[var(--c-red)]" />
-                  <span className="h-3.5 w-3.5 rounded-full border-2 border-[var(--toon-ink)] bg-[var(--c-amber)]" />
-                  <span className="h-3.5 w-3.5 rounded-full border-2 border-[var(--toon-ink)] bg-[var(--c-mint)]" />
-                  <span className="ml-2 font-display text-sm font-bold">Defentra notebook</span>
-                </div>
-                <div className="space-y-2 bg-card p-5 text-sm font-semibold">
-                  {TERMINAL_LINES.map((l) => (
-                    <div key={l.t} className={`rounded-2xl border-2 border-[var(--toon-ink)] bg-background px-3 py-2 ${l.c}`}>
-                      {l.t}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <figure className="defentra-hero-art">
+              <img
+                src="/defentra-scan-hero.webp"
+                alt="Illustration of the Defentra shield and a source code review in progress"
+                width={1983}
+                height={793}
+                fetchPriority="high"
+              />
+              <figcaption>Illustrative security scan</figcaption>
+            </figure>
           </div>
         </section>
 
@@ -158,7 +130,7 @@ function HomePage() {
               </div>
               <div className="grid gap-4 bg-card p-6 sm:p-8">
                 <div className="rounded-2xl border-2 border-[var(--toon-ink)] bg-background p-5">
-                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[var(--toon-ink)]" style={{ background: "color-mix(in oklab, var(--c-mint) 22%, white)" }}>
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[var(--toon-ink)]" style={{ background: "color-mix(in oklab, var(--c-mint) 18%, var(--card))" }}>
                     <Code2 className="h-5 w-5" style={{ color: "var(--c-mint)" }} />
                   </div>
                   <h3 className="mt-3 font-display text-xl font-bold">Code Scan (SAST)</h3>
@@ -167,7 +139,7 @@ function HomePage() {
                   </p>
                 </div>
                 <div className="rounded-2xl border-2 border-[var(--toon-ink)] bg-background p-5">
-                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[var(--toon-ink)]" style={{ background: "color-mix(in oklab, var(--c-orange) 22%, white)" }}>
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[var(--toon-ink)]" style={{ background: "color-mix(in oklab, var(--c-orange) 18%, var(--card))" }}>
                     <Globe2 className="h-5 w-5" style={{ color: "var(--c-orange)" }} />
                   </div>
                   <h3 className="mt-3 font-display text-xl font-bold">Web App Test (DAST)</h3>
@@ -198,7 +170,7 @@ function HomePage() {
                 <div key={f.title} className="toon-card p-6 transition hover:-translate-y-1">
                   <div
                     className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[var(--toon-ink)]"
-                    style={{ backgroundColor: `color-mix(in oklab, ${f.color} 22%, white)` }}
+                    style={{ backgroundColor: `color-mix(in oklab, ${f.color} 18%, var(--card))` }}
                   >
                     <f.icon className="h-6 w-6" style={{ color: f.color }} />
                   </div>
@@ -308,7 +280,7 @@ function HomePage() {
           </div>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter themed />
     </div>
   );
 }
