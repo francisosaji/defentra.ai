@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { SiteHeader } from "@/components/site-chrome";
 import { toast } from "sonner";
@@ -14,13 +14,21 @@ export const Route = createFileRoute("/signup")({
   component: () => <AuthProvider><SignupPage /></AuthProvider>,
 });
 
+const MIN_PASSWORD_LENGTH = 6;
+const RESEND_DELAY_MS = 60_000;
+
 function SignupPage() {
-  const { signUp, user, loading: sessionLoading } = useAuth();
+  const { signUp, resendSignupConfirmation, user, loading: sessionLoading } = useAuth();
   const { next } = Route.useSearch();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendAvailableAt, setResendAvailableAt] = useState(0);
+  const [emailStatus, setEmailStatus] = useState("");
+  const confirmationHeading = useRef<HTMLHeadingElement>(null);
   const [accepted, setAccepted] = useState(false);
   const [createdEmail, setCreatedEmail] = useState<string | null>(null);
 
@@ -28,15 +36,47 @@ function SignupPage() {
     if (!sessionLoading && user) goNext(safeNextPath(next, "/app/scan/new"));
   }, [user, sessionLoading, next]);
 
+  useEffect(() => {
+    if (createdEmail) confirmationHeading.current?.focus();
+  }, [createdEmail]);
+
+  useEffect(() => {
+    if (!resendAvailableAt) return;
+    const timer = window.setTimeout(() => setResendAvailableAt(0), Math.max(0, resendAvailableAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [resendAvailableAt]);
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) { toast.error("Password must be at least 6 characters."); return; }
+    if (loading || sessionLoading) return;
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      toast.error(`Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`);
+      return;
+    }
     if (!accepted) { toast.error("Please accept the Terms, Privacy Policy, and Acceptable Use Policy to continue."); return; }
+
     setLoading(true);
-    const { error } = await signUp(email, password, name);
+    const address = email.trim();
+    const { error, needsConfirmation } = await signUp(address, password, name.trim());
+    if (error) { setLoading(false); toast.error(error); return; }
+    setPassword("");
+    setShowPassword(false);
+    if (!needsConfirmation) return;
+
     setLoading(false);
-    if (error) { toast.error(error); return; }
-    setCreatedEmail(email);
+    setCreatedEmail(address);
+    setEmailStatus("");
+    setResendAvailableAt(Date.now() + RESEND_DELAY_MS);
+  };
+
+  const resend = async () => {
+    if (!createdEmail || resending || resendAvailableAt > Date.now()) return;
+    setResending(true);
+    setEmailStatus("");
+    const { error } = await resendSignupConfirmation(createdEmail);
+    setResending(false);
+    setResendAvailableAt(Date.now() + RESEND_DELAY_MS);
+    setEmailStatus(error ?? "If verification is still needed, check your inbox for a new email.");
   };
 
   return (
@@ -46,10 +86,9 @@ function SignupPage() {
         <div className="toon-card w-full max-w-md p-5 sm:p-8">
           {createdEmail ? (
             <>
-              <h1 className="font-display text-2xl font-bold text-foreground">Check your email</h1>
+              <h1 ref={confirmationHeading} tabIndex={-1} className="font-display text-2xl font-bold text-foreground">Check your email</h1>
               <p className="mt-3 text-sm font-medium leading-relaxed text-muted-foreground">
-                Account created for <strong className="text-foreground">{createdEmail}</strong>.
-                Open the confirmation link in that inbox, then sign in to open the dashboard.
+                Check <strong className="break-all text-foreground">{createdEmail}</strong> for a verification link. If the email is missing, check your spam folder.
               </p>
               <Link
                 to="/login"
@@ -58,24 +97,39 @@ function SignupPage() {
               >
                 Go to sign in
               </Link>
+              <button type="button" onClick={resend} disabled={resending || resendAvailableAt !== 0}
+                className="mt-2 min-h-11 w-full rounded-lg border border-border px-3 text-sm font-semibold text-primary disabled:text-muted-foreground">
+                {resending ? "Sending…" : resendAvailableAt ? "Resend available shortly" : "Resend verification email"}
+              </button>
+              <p role="status" className="mt-2 text-sm text-muted-foreground">{emailStatus}</p>
             </>
           ) : (
             <>
           <h1 className="font-display text-2xl font-bold text-foreground">Create account</h1>
           <p className="mt-1 text-sm text-muted-foreground">Free to start. 100 credits on signup. No credit card.</p>
+          <p className="mt-2 text-sm text-muted-foreground">If email verification is required, we’ll send you a link to confirm your address.</p>
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
             <label className="block">
               <span className="mb-1 block font-mono text-xs uppercase tracking-wide text-muted-foreground">Display name</span>
-              <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className="input" />
+              <input autoComplete="nickname" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className="input" />
             </label>
             <label className="block">
               <span className="mb-1 block font-mono text-xs uppercase tracking-wide text-muted-foreground">Email</span>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="input" />
+              <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="input" />
             </label>
-            <label className="block">
-              <span className="mb-1 block font-mono text-xs uppercase tracking-wide text-muted-foreground">Password</span>
-              <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
-            </label>
+            <div>
+              <label htmlFor="signup-password" className="mb-1 block font-mono text-xs uppercase tracking-wide text-muted-foreground">Password</label>
+              <div className="flex items-stretch gap-2">
+                <input id="signup-password" type={showPassword ? "text" : "password"} autoComplete="new-password"
+                  required minLength={MIN_PASSWORD_LENGTH} aria-describedby="signup-password-help"
+                  value={password} onChange={(e) => setPassword(e.target.value)} className="input min-w-0" />
+                <button type="button" aria-controls="signup-password" onClick={() => setShowPassword((visible) => !visible)}
+                  className="min-h-11 shrink-0 rounded-lg border border-border px-3 text-sm font-semibold text-primary">
+                  {showPassword ? "Hide password" : "Show password"}
+                </button>
+              </div>
+              <p id="signup-password-help" className="mt-1 text-sm text-muted-foreground">Use at least {MIN_PASSWORD_LENGTH} characters.</p>
+            </div>
             <label className="flex items-start gap-2 pt-1">
               <input
                 type="checkbox"
@@ -93,7 +147,7 @@ function SignupPage() {
                 I run, and will only target systems I own or am explicitly authorized to test.
               </span>
             </label>
-            <button type="submit" disabled={loading || !accepted} className="toon-btn min-h-11 w-full bg-primary py-3 text-primary-foreground disabled:opacity-50">
+            <button type="submit" disabled={loading || sessionLoading || !accepted} className="toon-btn min-h-11 w-full bg-primary py-3 text-primary-foreground disabled:opacity-50">
               {loading ? "Creating account…" : "Create account"}
             </button>
           </form>
