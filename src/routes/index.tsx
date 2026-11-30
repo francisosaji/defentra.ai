@@ -18,8 +18,8 @@ function HomePage() {
   const isAuthed = !!user && !loading;
   const startScanClass = "toon-btn bg-primary px-6 py-3 text-center text-primary-foreground";
   return (
-    <div className="defentra-home flex min-h-screen flex-col">
-      <SiteHeader themed />
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <SiteHeader />
       <main className="flex-1">
         <section className="relative">
           <div className="relative mx-auto grid max-w-7xl items-center gap-8 overflow-x-clip px-4 py-10 sm:gap-12 sm:py-16 lg:grid-cols-2 lg:py-24">
