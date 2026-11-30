@@ -18,13 +18,17 @@ import { CyberPage, CyberCard, CyberCardHeader } from "@/components/cyber-page";
 
 export const Route = createFileRoute("/app/scans/$scanId")({
   head: () => ({ meta: [{ title: "Scan report — Defentra" }] }),
-  component: () => <AuthProvider><AppShell><ScanReportPage /></AppShell></AuthProvider>,
+  component: ScanReportRoute,
 });
 
 const SEV_ORDER: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
-function ScanReportPage() {
+function ScanReportRoute() {
   const { scanId } = Route.useParams();
+  return <AuthProvider><AppShell><ScanReportPage key={scanId} scanId={scanId} /></AppShell></AuthProvider>;
+}
+
+function ScanReportPage({ scanId }: { scanId: string }) {
   const { user, session } = useAuth();
   const stopFn = useServerFn(stopPentestScan);
   const statusFn = useServerFn(updateFindingStatus);
@@ -33,31 +37,62 @@ function ScanReportPage() {
   const [filter, setFilter] = useState<Severity | "all">("all");
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
-    if (!user) return;
-    let active = true;
-    const load = async () => {
-      const [{ data: s }, { data: f }] = await Promise.all([
-        supabase.from("scans").select("*").eq("id", scanId).maybeSingle(),
-        supabase.from("findings").select("*").eq("scan_id", scanId),
-      ]);
-      if (!active) return;
-      setScan(s as Scan | null);
-      const list = ((f as Finding[]) ?? []).sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity]);
-      setFindings(list);
-    };
-    load();
-    const interval = setInterval(() => {
-      if (scan?.status === "running" || scan?.status === "pending" || !scan) load();
-    }, 2500);
-    return () => { active = false; clearInterval(interval); };
-  }, [scanId, user, scan?.status]);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [refreshError, setRefreshError] = useState(false);
+  const [notFound, setNotFound] = useState(false);
+  const userId = user?.id;
 
-  if (!scan) return (
-    <CyberPage title="Loading scan" subtitle="fetching report" badge="recon · sync">
-      <div className="font-mono text-muted-foreground">decrypting telemetry…</div>
-    </CyberPage>
-  );
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    let nextRefresh: ReturnType<typeof setTimeout> | undefined;
+
+    const load = async () => {
+      let refreshAgain = true;
+      try {
+        const [scanResult, findingsResult] = await Promise.all([
+          supabase.from("scans").select("*").eq("id", scanId).maybeSingle(),
+          supabase.from("findings").select("*").eq("scan_id", scanId),
+        ]);
+        if (!active) return;
+        if (scanResult.error || findingsResult.error) {
+          setRefreshError(true);
+          return;
+        }
+
+        const nextScan = scanResult.data as Scan | null;
+        setScan(nextScan);
+        setRefreshError(false);
+        setNotFound(nextScan === null);
+        setFindings(((findingsResult.data as Finding[]) ?? []).sort(
+          (a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity],
+        ));
+        setLastUpdatedAt(Date.now());
+        refreshAgain = nextScan?.status === "running" || nextScan?.status === "pending";
+      } catch {
+        if (active) setRefreshError(true);
+      } finally {
+        if (active && refreshAgain) nextRefresh = setTimeout(load, 2500);
+      }
+    };
+
+    void load();
+    return () => {
+      active = false;
+      clearTimeout(nextRefresh);
+    };
+  }, [scanId, userId]);
+
+  if (!scan) {
+    return (
+      <CyberPage title={notFound ? "Scan unavailable" : "Scan report"} subtitle="Scan details" badge="Scan activity">
+        <p role="status" className="text-muted-foreground">
+          {notFound ? "This scan is unavailable." : refreshError ? "Scan data is temporarily unavailable. Retrying…" : "Loading scan…"}
+        </p>
+        {notFound && <Link to="/app/scans" className="mt-3 inline-block text-primary underline">View scan history</Link>}
+      </CyberPage>
+    );
+  }
 
   const counts: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   findings.forEach((f) => counts[f.severity]++);
@@ -147,14 +182,6 @@ function ScanReportPage() {
             <div className="mt-4 rounded border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{scan.error_message}</div>
           )}
 
-          {isWorking && (
-            <div className="mt-5 rounded border border-primary/40 bg-primary/10 p-4">
-              <div className="mb-2 font-mono text-xs uppercase text-muted-foreground">// live progress</div>
-              <p className="text-sm font-medium">{scan.summary || "Starting scan…"}</p>
-              <p className="mt-2 text-xs text-muted-foreground">Credits were reserved when you confirmed. If this scan cannot finish, they are returned automatically.</p>
-            </div>
-          )}
-
           {!isWorking && scan.summary && (
             <div className="mt-5 rounded border border-border bg-background/50 p-4">
               <div className="mb-2 font-mono text-xs uppercase text-muted-foreground">// executive summary</div>
@@ -167,6 +194,45 @@ function ScanReportPage() {
           )}
         </div>
       </CyberCard>
+
+      <section aria-label="Scan activity" className="mt-5 rounded-xl border border-border bg-card p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">{isWorking ? "Live scan" : "Scan activity"}</h2>
+          <p className="text-sm text-muted-foreground" role="status">
+            {refreshError ? "Refresh failed · retrying" : isWorking ? "Updates automatically" : "Scan finished"}
+          </p>
+        </div>
+        <ol aria-label="Scan stages" className="mt-4 grid gap-2 sm:grid-cols-3">
+          {[
+            { label: "Queued", active: scan.status === "pending" },
+            { label: "Scanning", active: scan.status === "running" },
+            {
+              label: scan.status === "failed" ? "Failed" : scan.status === "stopped" ? "Stopped" : "Complete",
+              active: !isWorking,
+            },
+          ].map(({ label, active }) => (
+            <li key={label} aria-current={active ? "step" : undefined}
+              className={`rounded-lg border px-3 py-2 text-sm ${active ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border text-muted-foreground"}`}
+            >
+              {label}
+              {active && <span className="sr-only"> (current stage)</span>}
+            </li>
+          ))}
+        </ol>
+        {isWorking && (
+          <p className="mt-4 whitespace-pre-wrap break-words text-sm" role="status">
+            {scan.summary || (scan.status === "pending" ? "Waiting for the scan to start." : "Scan running. Waiting for the next update.")}
+          </p>
+        )}
+        {isWorking && <p className="mt-2 text-sm text-muted-foreground">Reserved credits are returned automatically if the scan cannot finish.</p>}
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+          <span>Findings reported <strong className="text-foreground">{totalIssues}</strong></span>
+          <span>High or critical <strong className="text-foreground">{urgentCount}</strong></span>
+          {lastUpdatedAt !== null && (
+            <span>Last synced <time dateTime={new Date(lastUpdatedAt).toISOString()}>{new Date(lastUpdatedAt).toLocaleTimeString()}</time></span>
+          )}
+        </div>
+      </section>
 
       {/* Plain-English breakdown */}
       {!isWorking && totalIssues > 0 && (
@@ -228,8 +294,8 @@ function ScanReportPage() {
 
         {isWorking && findings.length === 0 && (
           <div className="rounded-lg border border-border bg-card p-8 text-center">
-            <div className="inline-flex items-center gap-2 font-mono text-sm text-primary"><span className="h-2 w-2 animate-pulse rounded-full bg-primary" /> AI engine analysing target…</div>
-            <p className="mt-2 text-xs text-muted-foreground">This usually takes 10–30 seconds.</p>
+            <div className="inline-flex items-center gap-2 font-mono text-sm text-primary"><span className="h-2 w-2 rounded-full bg-primary motion-safe:animate-pulse" /> Waiting for findings…</div>
+            <p className="mt-2 text-xs text-muted-foreground">Findings appear here as they become available.</p>
           </div>
         )}
 
