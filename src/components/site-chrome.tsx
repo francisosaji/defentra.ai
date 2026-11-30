@@ -10,6 +10,7 @@ const NAV = [
   { to: "/", label: "Home" },
   { to: "/features", label: "Features" },
   { to: "/how-it-works", label: "How it works" },
+  { to: "/books", label: "Books" },
   { to: "/pricing", label: "Pricing" },
   { to: "/billing", label: "Billing" },
   { to: "/contact", label: "Contact" },
@@ -152,6 +153,7 @@ export function SiteFooter() {
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link to="/about" className="min-h-11 py-2 text-sm font-semibold hover:text-foreground">About</Link>
+            <Link to="/books" className="min-h-11 py-2 text-sm font-semibold hover:text-foreground">Books</Link>
             <Link to="/francis-osaji" className="min-h-11 py-2 text-sm font-semibold hover:text-foreground">Founder Bio</Link>
             <Link to="/terms" className="min-h-11 py-2 text-sm font-semibold hover:text-foreground">Terms</Link>
             <Link to="/privacy" className="min-h-11 py-2 text-sm font-semibold hover:text-foreground">Privacy</Link>

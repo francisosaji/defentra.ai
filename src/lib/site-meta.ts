@@ -35,6 +35,7 @@ export const PUBLIC_SITEMAP_PATHS = [
   "/billing",
   "/about",
   "/francis-osaji",
+  "/books",
   "/contact",
   "/signup",
   "/login",

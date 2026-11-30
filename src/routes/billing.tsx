@@ -10,7 +10,6 @@ import { MANUAL_BILLING, manualPaymentMailto } from "@/lib/billing-manual";
 import { attachLookupKeys, fallbackPackages, resolvePackLookup } from "@/lib/billing-catalog";
 import { Check, Copy, CreditCard, Landmark, Mail, Repeat, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
-import { lovable } from "@/integrations/lovable";
 import { pageHead } from "@/lib/site-meta";
 
 type BillingSearch = { pack?: string };
@@ -338,16 +337,6 @@ function InlineAuth({
       )}
       <button type="submit" disabled={busy} className="min-h-11 w-full rounded-md bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-50">
         {busy ? "Please wait…" : mode === "signin" ? "Sign in and continue" : "Create account and continue"}
-      </button>
-      <button
-        type="button"
-        className="min-h-11 w-full rounded-md border text-sm"
-        onClick={async () => {
-          const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/billing" });
-          if (result.error) toast.error(result.error.message ?? "Google sign-in failed");
-        }}
-      >
-        Continue with Google
       </button>
     </form>
   );

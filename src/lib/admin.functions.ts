@@ -610,3 +610,104 @@ export const listAllTransactions = createServerFn({ method: "POST" })
     }
     return { transactions: enriched };
   });
+
+// ============ Bookstore books ============
+
+const bookSchema = z.object({
+  id: z.string().trim().min(2).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use a lowercase slug id"),
+  slug: z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+  title: z.string().trim().min(1).max(200),
+  subtitle: z.string().trim().max(300).optional().nullable(),
+  author: z.string().trim().min(1).max(200).default("Francis Osaji, PhD, MBA, CISM"),
+  category: z.enum(["ai", "cybersecurity", "leadership"]),
+  format: z.enum(["ebook", "paperback"]).default("ebook"),
+  price_cents: z.number().int().min(0).max(100_000_000),
+  pages: z.number().int().min(0).max(100_000).default(0),
+  year: z.number().int().min(1990).max(2100).default(new Date().getFullYear()),
+  blurb: z.string().trim().max(2000).optional().nullable(),
+  topics: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
+  cover_from: z.string().trim().max(20).default("#1a2744"),
+  cover_to: z.string().trim().max(20).default("#3d5a99"),
+  cover_ink: z.string().trim().max(20).default("#eef3ff"),
+  cover_image_url: z.string().trim().max(500).optional().nullable(),
+  featured: z.boolean().default(false),
+  active: z.boolean().default(true),
+  sort_order: z.number().int().min(0).max(10000).default(100),
+  /** When editing, keep the original id if renaming is not allowed via this flag */
+  previous_id: z.string().trim().min(2).max(80).optional(),
+});
+
+export const listBookstoreBooks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const db = supabaseAdmin as any;
+    const { data, error } = await db
+      .from("bookstore_books")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("title", { ascending: true });
+    if (error) throw new Error(error.message);
+    return { books: data ?? [] };
+  });
+
+export const upsertBookstoreBook = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => bookSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const db = supabaseAdmin as any;
+    const slug = data.slug || data.id;
+    const payload = {
+      id: data.id,
+      slug,
+      title: data.title,
+      subtitle: data.subtitle ?? "",
+      author: data.author,
+      category: data.category,
+      format: data.format,
+      price_cents: data.price_cents,
+      pages: data.pages,
+      year: data.year,
+      blurb: data.blurb ?? "",
+      topics: data.topics,
+      cover_from: data.cover_from,
+      cover_to: data.cover_to,
+      cover_ink: data.cover_ink,
+      cover_image_url: data.cover_image_url || null,
+      featured: data.featured,
+      active: data.active,
+      sort_order: data.sort_order,
+    };
+
+    const existingId = data.previous_id || data.id;
+    const { data: existing } = await db.from("bookstore_books").select("id").eq("id", existingId).maybeSingle();
+
+    if (existing?.id) {
+      if (existingId !== data.id) {
+        const { error: delErr } = await db.from("bookstore_books").delete().eq("id", existingId);
+        if (delErr) throw new Error(delErr.message);
+        const { error: insErr } = await db.from("bookstore_books").insert(payload);
+        if (insErr) throw new Error(insErr.message);
+      } else {
+        const { error } = await db.from("bookstore_books").update(payload).eq("id", data.id);
+        if (error) throw new Error(error.message);
+      }
+      return { ok: true as const, id: data.id };
+    }
+
+    const { error } = await db.from("bookstore_books").insert(payload);
+    if (error) throw new Error(error.message);
+    return { ok: true as const, id: data.id };
+  });
+
+export const deleteBookstoreBook = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ id: z.string().trim().min(1).max(80) }).parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const db = supabaseAdmin as any;
+    const { error } = await db.from("bookstore_books").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });

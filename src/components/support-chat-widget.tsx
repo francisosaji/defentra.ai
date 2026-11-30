@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { MessageCircle, X, Send, UserRound, Loader2, ShieldAlert, UserPlus, CheckCircle2 } from "lucide-react";
 import { supportChat, escalateToHuman } from "@/lib/support-chat.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
@@ -144,21 +143,6 @@ export function SupportChatWidget() {
     }
   };
 
-  const handleGoogleSignup = async () => {
-    if (!signupForm.accepted) {
-      toast.error("Please accept the Terms, Privacy Policy and Acceptable Use Policy.");
-      return;
-    }
-    try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin + "/app",
-      });
-      if (result.error) toast.error(result.error.message ?? "Google sign-in failed");
-    } catch (e: any) {
-      toast.error(e?.message || "Google sign-in failed");
-    }
-  };
-
   return (
     <>
       <button
@@ -285,9 +269,6 @@ export function SupportChatWidget() {
               </label>
               <button type="button" onClick={handleSignup} disabled={signingUp} className="mb-2 min-h-11 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
                 {signingUp ? "Creating account…" : "Create account"}
-              </button>
-              <button type="button" onClick={handleGoogleSignup} className="mb-3 min-h-11 rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-muted">
-                Continue with Google
               </button>
               <button type="button" onClick={() => setPanel("chat")} className="mt-auto min-h-11 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
                 Back to chat

@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tan
 import { useEffect, type ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { useIsAdmin } from "@/lib/use-admin";
-import { Shield, Users, Package, Receipt, LogOut, ArrowLeft, MessageSquare, Mail, Siren } from "lucide-react";
+import { Shield, Users, Package, Receipt, LogOut, ArrowLeft, MessageSquare, Mail, Siren, BookOpen } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin Console — Defentra" }] }),
@@ -52,6 +52,7 @@ function AdminShell({ children }: { children: ReactNode }) {
     { to: "/admin/users", label: "Users", icon: Users },
     { to: "/admin/invites", label: "Invites", icon: Mail },
     { to: "/admin/packages", label: "Packages", icon: Package },
+    { to: "/admin/books", label: "Books", icon: BookOpen },
     { to: "/admin/transactions", label: "Transactions", icon: Receipt },
     { to: "/admin/tickets", label: "Support Tickets", icon: MessageSquare },
     { to: "/admin/pentest", label: "Pentest controls", icon: Siren },

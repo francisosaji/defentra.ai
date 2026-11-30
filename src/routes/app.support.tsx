@@ -11,7 +11,7 @@ export const Route = createFileRoute("/app/support")({
   component: () => <AuthProvider><AppShell><SupportPage /></AppShell></AuthProvider>,
 });
 
-const SUPPORT_EMAIL = "support@defentra.app";
+const SUPPORT_EMAIL = "support@defentra.ai";
 
 function SupportPage() {
   const { user } = useAuth();

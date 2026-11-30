@@ -36,6 +36,11 @@ export const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://defentra.ai/books</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://defentra.ai/contact</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
