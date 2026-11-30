@@ -9,7 +9,8 @@ type AuthCtx = {
   session: Session | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, displayName: string) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string, displayName: string) => Promise<{ error: string | null; needsConfirmation: boolean }>;
+  resendSignupConfirmation: (email: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: string | null }>;
   updatePassword: (password: string) => Promise<{ error: string | null }>;
@@ -28,6 +29,10 @@ function authErrorMessage(error: { message?: string } | null | undefined, fallba
     return "Cannot reach Defentra's login service. The Supabase project URL in .env is not resolving — restore or recreate the project, then update VITE_SUPABASE_URL.";
   }
   return raw || fallback;
+}
+
+function signupRedirectUrl() {
+  return typeof window === "undefined" ? undefined : `${window.location.origin}/app`;
 }
 
 const Ctx = createContext<AuthCtx | undefined>(undefined);
@@ -77,18 +82,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     signUp: async (email, password, displayName) => {
       try {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: {
-            emailRedirectTo: typeof window !== "undefined" ? window.location.origin + "/app" : undefined,
-            data: { display_name: displayName },
-          },
+          options: { emailRedirectTo: signupRedirectUrl(), data: { display_name: displayName } },
         });
-        if (!error) return { error: null };
-        return { error: authErrorMessage(error, "Could not create account") };
+        return {
+          error: error ? authErrorMessage(error, "Could not create account") : null,
+          needsConfirmation: !error && !data.session,
+        };
       } catch (e) {
-        return { error: authErrorMessage(e instanceof Error ? e : null, "Could not create account") };
+        return { error: authErrorMessage(e instanceof Error ? e : null, "Could not create account"), needsConfirmation: false };
+      }
+    },
+    resendSignupConfirmation: async (email) => {
+      try {
+        const { error } = await supabase.auth.resend({
+          type: "signup",
+          email,
+          options: { emailRedirectTo: signupRedirectUrl() },
+        });
+        return { error: error ? authErrorMessage(error, "Could not resend verification email") : null };
+      } catch (e) {
+        return { error: authErrorMessage(e instanceof Error ? e : null, "Could not resend verification email") };
       }
     },
     signOut: async () => { await supabase.auth.signOut(); },
