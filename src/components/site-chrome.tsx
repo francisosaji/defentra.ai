@@ -35,7 +35,7 @@ export function useSessionUser() {
   return { user, loading };
 }
 
-export function SiteHeader() {
+export function SiteHeader({ themed = false }: { themed?: boolean }) {
   const { user, loading } = useSessionUser();
   const navigate = useNavigate();
   const isAuthed = !!user && !loading;
@@ -46,9 +46,9 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b-2 border-[var(--toon-ink)] bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-[4.25rem] sm:px-4">
         <Link to="/" className="min-w-0 hover:opacity-90">
-          <BrandMark compact />
+          <BrandMark compact themed={themed} />
         </Link>
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {NAV.map((l) => (
             <Link
               key={l.to}
@@ -63,18 +63,18 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           {isAuthed ? (
-            <Link to="/app" className="toon-btn hidden bg-primary px-3 py-2 text-sm text-primary-foreground md:inline-flex">
+            <Link to="/app" className="toon-btn hidden bg-primary px-3 py-2 text-sm text-primary-foreground lg:inline-flex">
               Dashboard
             </Link>
           ) : (
             <>
               <Link
                 to="/login"
-                className="hidden rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground md:inline-block"
+                className="hidden rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground lg:inline-block"
               >
                 Sign in
               </Link>
-              <Link to="/signup" className="toon-btn hidden bg-primary px-4 py-2 text-sm text-primary-foreground md:inline-flex">
+              <Link to="/signup" className="toon-btn hidden bg-primary px-4 py-2 text-sm text-primary-foreground lg:inline-flex">
                 Get started
               </Link>
             </>
@@ -84,15 +84,15 @@ export function SiteHeader() {
               <button
                 type="button"
                 aria-label="Open menu"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[var(--toon-ink)] bg-card md:hidden"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[var(--toon-ink)] bg-card lg:hidden"
               >
                 <Menu className="h-5 w-5" />
               </button>
             </SheetTrigger>
-            <SheetContent side="right" className="flex h-full flex-col p-0">
+            <SheetContent side="right" className={`${themed ? "defentra-theme defentra-home" : ""} flex h-full flex-col overflow-y-auto p-0`}>
               <SheetHeader className="border-b-2 border-[var(--toon-ink)] px-5 py-4 text-left">
                 <SheetTitle>
-                  <BrandMark compact />
+                  <BrandMark compact themed={themed} />
                 </SheetTitle>
               </SheetHeader>
               <nav className="flex flex-col gap-1 p-3">
@@ -142,13 +142,13 @@ export function SiteHeader() {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ themed = false }: { themed?: boolean }) {
   return (
     <footer className="border-t-2 border-[var(--toon-ink)] bg-secondary/40 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-7xl px-4 py-10 text-sm text-muted-foreground">
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
           <div>
-            <BrandMark compact />
+            <BrandMark compact themed={themed} />
             <span className="mt-2 block text-xs">© {new Date().getFullYear()} Defense Central. All rights reserved.</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">

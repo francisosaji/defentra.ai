@@ -137,19 +137,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="defentra-theme min-h-screen bg-background text-foreground">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r-2 border-[var(--toon-ink)] bg-card md:flex">
-        <Link to="/app" className="border-b-2 border-[var(--toon-ink)] px-4 py-4">
-          <BrandMark compact />
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto border-r border-border bg-card lg:flex">
+        <Link to="/app" className="border-b border-border px-4 py-4">
+          <BrandMark compact themed />
         </Link>
         <NavList />
         <Footer />
       </aside>
 
-      <div className="md:pl-64">
+      <div className="lg:pl-64">
         {/* Mobile/tablet header with hamburger */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-background/90 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur md:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-background/90 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur lg:hidden">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <button
@@ -160,10 +160,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Menu className="h-5 w-5" />
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="flex-col bg-surface p-0">
+            <SheetContent side="left" className="defentra-theme flex-col bg-surface p-0">
               <SheetHeader className="border-b border-border px-5 py-4 text-left">
                 <SheetTitle className="flex flex-col leading-none">
-                  <span className="font-mono text-sm font-bold tracking-tight">Defentra</span>
+                  <span className="font-mono text-sm font-bold tracking-tight">Defentra AI</span>
                   <span className="font-mono text-[10px] tracking-wide text-muted-foreground">AI-Powered Threat Detection System</span>
                 </SheetTitle>
               </SheetHeader>
@@ -175,7 +175,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Sheet>
 
           <Link to="/app">
-            <BrandMark compact />
+            <BrandMark compact themed />
           </Link>
 
           <Link to="/app/billing" className="flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-[var(--toon-ink)] px-3 py-2 text-xs">
