@@ -3,8 +3,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { useCreditBalance } from "@/lib/credits";
 import { useIsAdmin } from "@/lib/use-admin";
-import { useTheme } from "@/lib/theme";
-import { LayoutDashboard, ScanLine, History, Settings, LogOut, Coins, CreditCard, LifeBuoy, Sun, Moon, Monitor, Menu, Shield } from "lucide-react";
+import { useTheme, type Theme } from "@/lib/theme";
+import { LayoutDashboard, ScanLine, History, Settings, LogOut, Coins, CreditCard, LifeBuoy, Menu, Shield } from "lucide-react";
 import { BrandMark } from "@/components/toon-mascot";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from "@/components/ui/sheet";
 
@@ -14,7 +14,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { location } = useRouterState();
   const { balance } = useCreditBalance(user);
   const { isAdmin } = useIsAdmin(user);
-  const { theme, setTheme, resolved } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -47,15 +46,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: "/app/billing", label: "Billing", icon: CreditCard },
   ];
 
-  const isDark = resolved === "dark";
-
   const NavList = () => (
     <nav className="flex-1 px-2 py-4">
       {nav.map((n) => {
         const active = n.exact
           ? location.pathname === n.to
           : location.pathname === n.to || location.pathname.startsWith(n.to + "/");
-        const link = (
+        return (
           <Link
             key={`${n.to}-${n.label}`}
             to={n.to}
@@ -66,57 +63,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <n.icon className="h-4 w-4" /> {n.label}
           </Link>
         );
-        if (n.to === "/app/billing") {
-          return (
-            <div key={`${n.to}-${n.label}`}>
-              {link}
-              <div className="mb-2 ml-3 mr-1 mt-1 flex items-center justify-between rounded-md border border-border bg-background/40 px-3 py-2">
-                <span className="font-mono text-xs text-muted-foreground">
-                  Theme:{" "}
-                  <span className="text-foreground">
-                    {isDark ? "Dark" : "Light"}
-                    {theme === "auto" ? " · system" : ""}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isDark}
-                  aria-label="Toggle dark mode"
-                  onClick={() => setTheme(isDark ? "light" : "dark")}
-                  className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors ${
-                    isDark ? "bg-primary" : "bg-muted"
-                  }`}
-                >
-                  {isDark ? (
-                    <Moon className="absolute left-1 h-3 w-3 text-primary-foreground" />
-                  ) : (
-                    <Sun className="absolute right-1 h-3 w-3 text-foreground" />
-                  )}
-                  <span
-                    className={`inline-block h-6 w-6 transform rounded-full bg-background shadow transition-transform ${
-                      isDark ? "translate-x-7" : "translate-x-0.5"
-                    }`}
-                  />
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTheme("auto")}
-                className={`mb-2 ml-3 mr-1 flex w-[calc(100%-1rem)] items-center justify-center gap-1.5 rounded-md px-2 py-1 font-mono text-[10px] uppercase tracking-wider transition ${
-                  theme === "auto"
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Monitor className="h-3 w-3" />
-                {theme === "auto" ? "Auto · system" : "Use system"}
-              </button>
-            </div>
-          );
-        }
-        return link;
       })}
+      <AppearanceControl />
     </nav>
   );
 
@@ -187,5 +135,24 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="pb-24 md:pb-8">{children}</main>
       </div>
     </div>
+  );
+}
+
+function AppearanceControl() {
+  const { theme, setTheme } = useTheme();
+
+  return (
+    <label className="mx-3 mt-4 flex flex-col gap-2 border-t border-border pt-4 text-sm font-semibold">
+      Appearance
+      <select
+        className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-base font-normal text-foreground"
+        value={theme}
+        onChange={(event) => setTheme(event.currentTarget.value as Theme)}
+      >
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="auto">System</option>
+      </select>
+    </label>
   );
 }
