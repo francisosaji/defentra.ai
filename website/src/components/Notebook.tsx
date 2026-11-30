@@ -1,4 +1,4 @@
-import { Mascot } from "./Mascot";
+import { LogoMark } from "./LogoMark";
 
 const LINES = [
   { text: "Hey! Checking an example website…", color: "var(--foreground)" },
@@ -13,7 +13,7 @@ export function Notebook() {
   return (
     <div className="notebook" aria-label="Defentra notebook preview">
       <div className="notebook__chrome">
-        <Mascot size={48} wave />
+        <LogoMark height={40} />
         <span
           className="notebook__traffic"
           style={{ background: "var(--c-red)" }}

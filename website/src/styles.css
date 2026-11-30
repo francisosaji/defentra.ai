@@ -119,14 +119,14 @@ button {
 }
 
 .brand__mark {
-  width: 2rem;
+  display: block;
   height: 2rem;
+  width: auto;
   flex-shrink: 0;
 }
 
 @media (min-width: 640px) {
   .brand__mark {
-    width: 2.25rem;
     height: 2.25rem;
   }
 }
@@ -538,21 +538,6 @@ button {
   color: var(--muted-foreground);
 }
 
-.mascot-wave {
-  transform-origin: 86px 36px;
-  animation: toon-wave 1.4s ease-in-out infinite;
-}
-
-@keyframes toon-wave {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(18deg);
-  }
-}
-
 /* --- Static faded scan/code backdrop (no motion) --- */
 
 .scan-atmosphere {
@@ -680,11 +665,5 @@ button {
       color-mix(in oklab, var(--background) 40%, transparent) 72%,
       transparent 88%
     );
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mascot-wave {
-    animation: none !important;
   }
 }
