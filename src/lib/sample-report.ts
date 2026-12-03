@@ -20,7 +20,7 @@ const sampleScan: Scan = {
   completed_at: NOW,
 };
 
-const sampleFindings: Finding[] = [
+export const sampleFindings: Finding[] = [
   {
     id: "s1",
     scan_id: sampleScan.id,

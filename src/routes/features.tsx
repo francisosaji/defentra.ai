@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { toonCardStyle } from "@/components/toon-mascot";
 import { Network, Globe, Brain, Shield, FileSearch, Cpu } from "lucide-react";
@@ -35,6 +35,7 @@ function FeaturesPage() {
             <p className="text-sm font-bold text-primary">Features</p>
             <h1 className="mt-2 font-display text-3xl font-bold text-foreground sm:text-5xl">Everything you need to find &amp; fix risk</h1>
             <p className="mt-4 max-w-2xl font-medium text-muted-foreground">A focused toolkit covering the entire scan-to-mitigation lifecycle.</p>
+            <Link to="/" hash="sample-report" className="toon-btn mt-5 inline-flex items-center bg-primary px-4 text-primary-foreground">Explore a sample report</Link>
           </div>
         </section>
         <section>

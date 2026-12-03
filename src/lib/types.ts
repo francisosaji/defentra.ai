@@ -1,7 +1,7 @@
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export type ScanStatus = "pending" | "running" | "completed" | "failed" | "stopped";
 export type TargetType = "ip" | "domain" | "webapp" | "network" | "email" | "sast" | "dast";
-export type FindingStatus = "open" | "false_positive" | "accepted_risk";
+export type FindingStatus = "open" | "fixed" | "false_positive" | "accepted_risk";
 export type ScanDepth = "quick" | "standard" | "deep";
 
 export interface Scan {
@@ -17,6 +17,7 @@ export interface Scan {
   error_message: string | null;
   created_at: string;
   completed_at: string | null;
+  compliance_framework?: string | null;
 }
 
 export interface Finding {

@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { SeverityBadge } from "@/components/severity-badge";
 import { StatusPill } from "./app.index";
 import { supabase } from "@/integrations/supabase/client";
-import type { Scan, Finding, Severity } from "@/lib/types";
+import type { Scan, Finding, FindingStatus, Severity } from "@/lib/types";
 import { ChevronDown, ChevronRight, Download, AlertTriangle, ShieldCheck, Wrench, BookOpen } from "lucide-react";
 import { downloadScanPdf, riskLabel } from "@/lib/scan-pdf";
 import { SCAN_SCOPE_NOTE } from "@/lib/scan-scope";
@@ -21,6 +21,21 @@ export const Route = createFileRoute("/app/scans/$scanId")({
   component: ScanReportRoute,
 });
 
+const FINDING_STATUS: Record<FindingStatus, string> = {
+  open: "Open",
+  fixed: "Marked fixed",
+  false_positive: "False positive",
+  accepted_risk: "Accepted risk",
+};
+
+function findingKey(finding: Finding) {
+  return JSON.stringify([
+    finding.severity, finding.category, finding.rule_id ?? finding.title,
+    finding.location?.path ?? finding.location?.url ?? finding.affected_component ?? "",
+    finding.location?.method ?? "", finding.location?.parameter ?? "", finding.location?.line ?? null,
+  ]);
+}
+
 const SEV_ORDER: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
 function ScanReportRoute() {
@@ -34,9 +49,14 @@ function ScanReportPage({ scanId }: { scanId: string }) {
   const statusFn = useServerFn(updateFindingStatus);
   const [scan, setScan] = useState<Scan | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
+  const [comparison, setComparison] = useState<{ previousId: string; previous: Finding[] } | null>(null);
+  const [comparisonMessage, setComparisonMessage] = useState("");
+  const [comparing, setComparing] = useState(false);
+  const [savingFinding, setSavingFinding] = useState<string | null>(null);
   const [filter, setFilter] = useState<Severity | "all">("all");
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
+  const [findingsComplete, setFindingsComplete] = useState(false);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const [refreshError, setRefreshError] = useState(false);
   const [notFound, setNotFound] = useState(false);
@@ -52,7 +72,7 @@ function ScanReportPage({ scanId }: { scanId: string }) {
       try {
         const [scanResult, findingsResult] = await Promise.all([
           supabase.from("scans").select("*").eq("id", scanId).maybeSingle(),
-          supabase.from("findings").select("*").eq("scan_id", scanId),
+          supabase.from("findings").select("*", { count: "exact" }).eq("scan_id", scanId).eq("user_id", userId),
         ]);
         if (!active) return;
         if (scanResult.error || findingsResult.error) {
@@ -67,6 +87,7 @@ function ScanReportPage({ scanId }: { scanId: string }) {
         setFindings(((findingsResult.data as Finding[]) ?? []).sort(
           (a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity],
         ));
+        setFindingsComplete(findingsResult.count === (findingsResult.data?.length ?? 0));
         setLastUpdatedAt(Date.now());
         refreshAgain = nextScan?.status === "running" || nextScan?.status === "pending";
       } catch {
@@ -102,6 +123,52 @@ function ScanReportPage({ scanId }: { scanId: string }) {
   const risk = riskLabel(scan.risk_score);
   const totalIssues = findings.length;
   const urgentCount = counts.critical + counts.high;
+
+  const priorities = findings.filter((f) =>
+    (f.finding_status ?? "open") === "open" && f.severity !== "info",
+  ).slice(0, 3);
+  const previousKeys = new Set(comparison?.previous.map(findingKey));
+  const currentKeys = new Set(findings.map(findingKey));
+  const comparisonGroups = comparison ? [
+    { label: "New", items: findings.filter((f) => !previousKeys.has(findingKey(f))) },
+    { label: "Still detected", items: findings.filter((f) => previousKeys.has(findingKey(f))) },
+    { label: "No longer detected", items: comparison.previous.filter((f) => !currentKeys.has(findingKey(f))) },
+  ] : [];
+
+  async function comparePrevious() {
+    if (!scan || !userId || comparing) return;
+    setComparing(true);
+    setComparisonMessage("");
+    try {
+      const priorQuery = supabase.from("scans").select("id")
+        .eq("user_id", userId).eq("status", "completed")
+        .eq("target", scan.target).eq("target_type", scan.target_type).eq("depth", scan.depth)
+        .lt("completed_at", scan.completed_at ?? scan.created_at);
+      const framework = scan.compliance_framework;
+      const { data: prior, error } = await (framework
+        ? priorQuery.eq("compliance_framework", framework)
+        : priorQuery.is("compliance_framework", null))
+        .order("completed_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      if (!prior) {
+        setComparisonMessage("No earlier completed assessment with the same target and settings.");
+        return;
+      }
+      const result = await supabase.from("findings").select("*", { count: "exact" })
+        .eq("scan_id", prior.id).eq("user_id", userId);
+      if (result.error) throw result.error;
+      const previous = (result.data ?? []) as Finding[];
+      if (result.count !== previous.length) {
+        setComparisonMessage("The earlier report is too large to compare in full.");
+        return;
+      }
+      setComparison({ previousId: prior.id, previous });
+    } catch {
+      setComparisonMessage("Could not load the comparison. Try again.");
+    } finally {
+      setComparing(false);
+    }
+  }
 
   return (
     <CyberPage
@@ -234,6 +301,68 @@ function ScanReportPage({ scanId }: { scanId: string }) {
         </div>
       </section>
 
+      {scan.status === "completed" && (
+        <>
+          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-6">
+            <h2 className="text-lg font-semibold">Fix first</h2>
+            {!priorities.some((f) => f.severity === "critical" || f.severity === "high") && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {findingsComplete ? "No open critical or high-severity findings in this report." : "No open critical or high-severity findings in the loaded results."}
+              </p>
+            )}
+            {priorities.length === 0 ? (
+              <p className="mt-2 text-sm text-muted-foreground">There are no open actionable findings in the loaded results.</p>
+            ) : (
+              <ol className="mt-3 grid gap-3 lg:grid-cols-3">
+                {priorities.map((f) => (
+                  <li key={f.id} className="min-w-0 rounded-lg border border-border p-4 [overflow-wrap:anywhere]">
+                    <SeverityBadge severity={f.severity} />
+                    <h3 className="mt-2 break-words font-semibold">{f.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{f.affected_component || scan.target}</p>
+                    <p className="mt-2 text-sm">{f.description}</p>
+                    <p className="mt-2 text-sm"><strong>First step:</strong> {f.mitigation_steps?.[0] || "Review the finding evidence and verify the affected component."}</p>
+                    <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
+                      onClick={() => {
+                        setFilter("all");
+                        setOpen((items) => ({ ...items, [f.id]: true }));
+                        requestAnimationFrame(() => document.getElementById(`finding-${f.id}`)?.focus());
+                      }}>
+                      View finding
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">Assessment comparison</h2>
+              {!comparison && <Button variant="outline" className="min-h-11" onClick={comparePrevious} disabled={comparing || !findingsComplete}>
+                {comparing ? "Comparing…" : "Compare previous assessment"}
+              </Button>}
+            </div>
+            {!findingsComplete && <p className="mt-2 text-sm text-muted-foreground">Comparison requires the complete findings list.</p>}
+            {comparisonMessage && <p role="status" className="mt-2 text-sm text-muted-foreground">{comparisonMessage}</p>}
+            {comparison && (
+              <>
+                <p className="mt-2 text-sm text-muted-foreground">Coverage or rule changes can affect which findings appear. Verify any finding that is no longer detected before closing it.</p>
+                <Link to="/app/scans/$scanId" params={{ scanId: comparison.previousId }} className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline">Open previous report</Link>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {comparisonGroups.map(({ label, items }) => (
+                    <details key={label} className="min-w-0 rounded-lg border border-border p-3">
+                      <summary className="min-h-11 cursor-pointer font-medium">{label} ({items.length})</summary>
+                      <ul className="space-y-2 text-sm [overflow-wrap:anywhere]">
+                        {items.map((f) => <li key={f.id}>{f.title}{f.affected_component && <span className="block text-muted-foreground">{f.affected_component}</span>}</li>)}
+                      </ul>
+                    </details>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        </>
+      )}
+
       {/* Plain-English breakdown */}
       {!isWorking && totalIssues > 0 && (
         <div className="mt-6 grid gap-3 md:grid-cols-3">
@@ -275,6 +404,7 @@ function ScanReportPage({ scanId }: { scanId: string }) {
         {(Object.keys(counts) as Severity[]).map((sev) => (
           <button
             key={sev}
+            aria-pressed={filter === sev}
             onClick={() => setFilter(filter === sev ? "all" : sev)}
             className={`rounded-lg border bg-card p-4 text-left transition-colors ${filter === sev ? "border-primary" : "border-border hover:border-primary/40"}`}
           >
@@ -287,9 +417,9 @@ function ScanReportPage({ scanId }: { scanId: string }) {
 
       {/* Findings */}
       <div className="mt-6">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-mono text-lg font-semibold">Findings {filter !== "all" && <span className="text-muted-foreground">/ {filter}</span>}</h2>
-          {filter !== "all" && <button onClick={() => setFilter("all")} className="text-xs text-primary hover:underline">clear filter</button>}
+          {filter !== "all" && <button onClick={() => setFilter("all")} className="min-h-11 px-2 text-sm text-primary hover:underline">Clear filter</button>}
         </div>
 
         {isWorking && findings.length === 0 && (
@@ -307,20 +437,19 @@ function ScanReportPage({ scanId }: { scanId: string }) {
           {visible.map((f) => {
             const isOpen = !!open[f.id];
             return (
-              <div key={f.id} className="rounded-lg border border-border bg-card">
-                <button onClick={() => setOpen((o) => ({ ...o, [f.id]: !isOpen }))} className="flex w-full items-start justify-between gap-3 p-4 text-left">
+              <div key={f.id} id={`finding-${f.id}`} tabIndex={-1} className="scroll-mt-20 rounded-lg border border-border bg-card">
+                <button type="button" aria-expanded={isOpen} aria-controls={`finding-details-${f.id}`} onClick={() => setOpen((o) => ({ ...o, [f.id]: !isOpen }))} className="flex w-full items-start justify-between gap-3 p-4 text-left">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <SeverityBadge severity={f.severity} />
-                      <span className="font-mono text-xs uppercase text-muted-foreground">{f.category}</span>
+                      <span className="text-xs text-muted-foreground">{FINDING_STATUS[f.finding_status ?? "open"]}</span>
                     </div>
                     <h3 className="mt-2 font-semibold">{f.title}</h3>
-                    {f.affected_component && <div className="mt-1 font-mono text-xs text-muted-foreground">→ {f.affected_component}</div>}
+                    {f.affected_component && <div className="mt-1 break-all font-mono text-xs text-muted-foreground">{f.affected_component}</div>}
                   </div>
                   {isOpen ? <ChevronDown className="h-5 w-5 text-muted-foreground" /> : <ChevronRight className="h-5 w-5 text-muted-foreground" />}
                 </button>
-                {isOpen && (
-                  <div className="space-y-4 border-t border-border p-4">
+                <div id={`finding-details-${f.id}`} hidden={!isOpen} className="space-y-4 border-t border-border p-4 [overflow-wrap:anywhere]">
                     <div>
                       <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase text-muted-foreground"><BookOpen className="h-3 w-3" /> What it means</div>
                       <p className="text-sm leading-relaxed">{f.description}</p>
@@ -347,24 +476,34 @@ function ScanReportPage({ scanId }: { scanId: string }) {
                       </p>
                     )}
                     {f.location?.snippet && (
-                      <pre className="overflow-x-auto rounded bg-background p-2 font-mono text-xs">{f.location.snippet}</pre>
+                      <details className="rounded-lg border border-border px-3">
+                        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Evidence</summary>
+                        <pre className="mb-3 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded bg-background p-3 font-mono text-xs">{f.location.snippet}</pre>
+                      </details>
                     )}
-                    {session && isPentest && (
-                      <div className="flex flex-wrap gap-2">
-                        {(["open", "false_positive", "accepted_risk"] as const).map((st) => (
-                          <button
-                            key={st}
-                            type="button"
-                            className={`rounded border px-2 py-1 font-mono text-[10px] uppercase ${ (f.finding_status ?? "open") === st ? "border-primary text-primary" : "border-border text-muted-foreground"}`}
-                            onClick={() => {
-                              statusFn({ data: { findingId: f.id, status: st }, headers: { Authorization: `Bearer ${session.access_token}` } })
-                                .then((r) => { if (!r.ok) toast.error(r.error); else setFindings((list) => list.map((x) => x.id === f.id ? { ...x, finding_status: st } : x)); });
-                            }}
-                          >
-                            {st.replace("_", " ")}
-                          </button>
-                        ))}
-                      </div>
+                    {session && scan.status === "completed" && (
+                      <label className="flex max-w-xs flex-col gap-1 text-sm font-semibold">
+                        Remediation status
+                        <select className="min-h-11 rounded-md border border-input bg-background px-3 text-foreground"
+                          value={f.finding_status ?? "open"}
+                          disabled={savingFinding !== null}
+                          onChange={async (event) => {
+                            const status = event.currentTarget.value as FindingStatus;
+                            setSavingFinding(f.id);
+                            try {
+                              const result = await statusFn({ data: { findingId: f.id, status }, headers: { Authorization: `Bearer ${session.access_token}` } });
+                              if (!result.ok) { toast.error(result.error); return; }
+                              setFindings((list) => list.map((item) => item.id === f.id ? { ...item, finding_status: status } : item));
+                            } catch {
+                              toast.error("Could not save remediation status.");
+                            } finally {
+                              setSavingFinding(null);
+                            }
+                          }}
+                        >
+                          {Object.entries(FINDING_STATUS).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+                        </select>
+                      </label>
                     )}
                     {f.refs?.length > 0 && (
                       <div>
@@ -374,8 +513,7 @@ function ScanReportPage({ scanId }: { scanId: string }) {
                         </ul>
                       </div>
                     )}
-                  </div>
-                )}
+                </div>
               </div>
             );
           })}

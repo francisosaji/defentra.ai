@@ -5,7 +5,8 @@ import { Shield, Network, Globe, Brain, Mail, Server, FileText, Coins, Code2, Gl
 import { pageHead, DEFAULT_DESCRIPTION, DEFAULT_TITLE } from "@/lib/site-meta";
 import { SCAN_COSTS, SCAN_DEPTH_BLURBS } from "@/lib/scan-costs";
 import { SIGNUP_GRANT_CREDITS } from "@/lib/credits";
-import { downloadSampleReportPdf } from "@/lib/sample-report";
+import { SeverityBadge } from "@/components/severity-badge";
+import { downloadSampleReportPdf, sampleFindings } from "@/lib/sample-report";
 import type { TargetType } from "@/lib/scan-schema";
 
 export const Route = createFileRoute("/")({
@@ -42,6 +43,7 @@ function HomePage() {
                     Start a free scan
                   </Link>
                 )}
+                <a href="#sample-report" className="toon-btn inline-flex items-center justify-center bg-card px-6 py-3 text-foreground">Explore a sample report</a>
                 <Link to="/how-it-works" className="toon-btn bg-card px-6 py-3 text-center text-foreground">
                   How it works
                 </Link>
@@ -182,15 +184,30 @@ function HomePage() {
           </div>
         </section>
 
-        <section className="px-4 pb-8">
+        <section id="sample-report" className="scroll-mt-24 px-4 pb-8">
           <div className="toon-card mx-auto max-w-5xl p-6 sm:p-10">
             <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
               <FileText className="h-4 w-4" /> Sample report
             </div>
             <h2 className="mt-2 font-display text-3xl font-bold">See a sample report</h2>
             <p className="mt-3 max-w-2xl font-medium text-muted-foreground">
-              Download a clearly labelled SAMPLE PDF for an example website, built by the same report generator your real scans use — fictional findings, a risk score, and fix steps. It is not a live scan of a real site.
+              Explore fictional findings from an example assessment. Each item shows what was observed, why it matters, and how to address it.
             </p>
+            <div className="mt-5 space-y-2">
+              {sampleFindings.map((finding) => (
+                <details key={finding.id} className="rounded-lg border border-border bg-background px-4">
+                  <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
+                    <SeverityBadge severity={finding.severity} /> <span>{finding.title}</span>
+                  </summary>
+                  <div className="space-y-2 pb-4 text-sm">
+                    <p><strong>Sample evidence:</strong> {finding.description}</p>
+                    <ul className="list-disc space-y-1 pl-5">
+                      {finding.mitigation_steps.map((step) => <li key={step}>{step}</li>)}
+                    </ul>
+                  </div>
+                </details>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => downloadSampleReportPdf()}
